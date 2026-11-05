@@ -461,7 +461,7 @@ describe("createTriagePack", () => {
         name: "@absolutejs/sync-pack-triage",
         ownsTables: ["triage"],
         readsTables: [],
-        version: "0.1.0",
+        version: "0.4.0",
       },
     ]);
   });

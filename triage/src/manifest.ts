@@ -20,6 +20,11 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
     tagline: "Give every queue an inbox people can actually clear.",
   },
   settings: Type.Object({
+    mode: Type.Optional(
+      Type.Union([Type.Literal("incremental"), Type.Literal("refetch")], {
+        description: "Use refetch for database revision notifications.",
+      }),
+    ),
     maxBulkSize: Type.Optional(
       Type.Number({
         description:

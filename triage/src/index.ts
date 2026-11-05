@@ -81,7 +81,18 @@ export type TriageStore<Ctx = CollectionContext> = {
   getById: (
     id: string,
   ) => Promise<TriageRow | undefined> | TriageRow | undefined;
+  /** Trusted scheduler-only scan; never used by client collections. */
+  due?: (at: number) => Promise<TriageRow[]> | TriageRow[];
   writer: TableWriter<TriageRow, Ctx, unknown>;
+  /** Atomically merge only the requested fields using the engine transaction.
+   * Return the current row unchanged when an expected-field comparison fails. */
+  patch?: (
+    base: TriageRow,
+    patch: TriagePatch,
+    ctx: Ctx,
+    tx: unknown,
+    expected?: TriagePatch,
+  ) => Promise<TriageRow> | TriageRow;
 };
 
 export const createInMemoryTriageStore = <
@@ -90,6 +101,19 @@ export const createInMemoryTriageStore = <
   const rows = new Map<string, TriageRow>();
 
   return {
+    patch: (base, patch, _ctx, _tx, expected) => {
+      const current = rows.get(base.id) ?? base;
+      if (
+        expected &&
+        Object.entries(expected).some(
+          ([key, value]) => current[key as keyof TriageRow] !== value,
+        )
+      )
+        return current;
+      const row = { ...current, ...patch, updatedAt: base.updatedAt };
+      rows.set(row.id, row);
+      return row;
+    },
     all: () => [...rows.values()],
     getById: (id) => rows.get(id),
     writer: {
@@ -184,6 +208,8 @@ export type TriagePackConfig<Ctx = CollectionContext> = {
   now?: () => number;
   /** Name prefix for the pack's table, collection, mutations, and schedule. */
   prefix?: string;
+  /** Use refetch for metadata-only Postgres revision notifications. */
+  mode?: "incremental" | "refetch";
   /** Custom storage adapter. Default per-instance in-memory. */
   store?: TriageStore<Ctx>;
   /**
@@ -244,7 +270,16 @@ const readerKey = (row: unknown): string => {
   throw new TypeError("triage row is missing a string id");
 };
 
-type TriagePatch = Partial<Omit<TriageRow, "actorId" | "id" | "updatedAt">>;
+export type TriagePatch = Partial<
+  Omit<
+    TriageRow,
+    "actorId" | "id" | "updatedAt" | "resourceId" | "resourceKind"
+  >
+>;
+type PatchCommand = TriageRow & {
+  $triagePatch?: TriagePatch;
+  $triageExpected?: TriagePatch;
+};
 
 /**
  * Build a {@link SyncPack} exposing per-actor triage state over the host's own
@@ -282,6 +317,7 @@ export const createTriagePack = <Ctx = CollectionContext>(
     actorId: string,
     actions: MutationActions,
     patch: TriagePatch,
+    expected?: TriagePatch,
   ): Promise<TriageRow> => {
     const id = rowId(actorId, target.resourceKind, target.resourceId);
     const existing = await store.getById(id);
@@ -298,7 +334,14 @@ export const createTriagePack = <Ctx = CollectionContext>(
       status: "active",
       updatedAt: now(),
     };
-    const row: TriageRow = { ...base, ...patch, updatedAt: now() };
+    const row: PatchCommand = {
+      ...base,
+      ...patch,
+      updatedAt: now(),
+      ...(store.patch
+        ? { $triagePatch: patch, $triageExpected: expected }
+        : {}),
+    };
 
     return existing === undefined
       ? actions.insert<TriageRow>(table, row)
@@ -383,7 +426,7 @@ export const createTriagePack = <Ctx = CollectionContext>(
           return rows.filter((row) => mine(row, params, ctx));
         },
         key: (row) => row.id,
-        match: mine,
+        ...(config.mode === "refetch" ? {} : { match: mine }),
         name: table,
         tables: [table],
       }),
@@ -476,9 +519,25 @@ export const createTriagePack = <Ctx = CollectionContext>(
       },
     }),
 
-    version: "0.1.0",
+    version: "0.4.0",
 
-    writers: { [table]: store.writer },
+    writers: {
+      [table]: {
+        ...store.writer,
+        insert: (data: PatchCommand, ctx: Ctx, tx: unknown) => {
+          const { $triagePatch, $triageExpected, ...base } = data;
+          return store.patch && $triagePatch
+            ? store.patch(base, $triagePatch, ctx, tx, $triageExpected)
+            : store.writer.insert(base, ctx, tx);
+        },
+        update: (data: PatchCommand, ctx: Ctx, tx: unknown) => {
+          const { $triagePatch, $triageExpected, ...base } = data;
+          return store.patch && $triagePatch
+            ? store.patch(base, $triagePatch, ctx, tx, $triageExpected)
+            : store.writer.update(base, ctx, tx);
+        },
+      },
+    },
   };
 
   if (wakeCron !== null) {
@@ -488,7 +547,9 @@ export const createTriagePack = <Ctx = CollectionContext>(
         pattern: wakeCron,
         run: async ({ actions, db }) => {
           const at = now();
-          const rows = await db.all<TriageRow>(table);
+          const rows = store.due
+            ? await store.due(at)
+            : await db.all<TriageRow>(table);
           const due = rows.filter(
             (row) =>
               row.status === "snoozed" &&
@@ -496,13 +557,21 @@ export const createTriagePack = <Ctx = CollectionContext>(
               row.snoozedUntil <= at,
           );
           for (const row of due) {
-            await actions.update<TriageRow>(table, {
-              ...row,
-              snoozedAt: null,
-              snoozedUntil: null,
-              status: "active",
-              updatedAt: at,
-            });
+            await applyPatch(
+              row,
+              row.actorId,
+              actions,
+              {
+                snoozedAt: null,
+                snoozedUntil: null,
+                status: "active",
+              },
+              {
+                status: "snoozed",
+                snoozedAt: row.snoozedAt,
+                snoozedUntil: row.snoozedUntil,
+              },
+            );
           }
         },
       }),

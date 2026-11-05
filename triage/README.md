@@ -88,3 +88,36 @@ The `wakeCron` sweep only exists to turn an expired snooze into a live change ev
 ## License
 
 Apache-2.0
+
+## Durable PostgreSQL storage (0.4)
+
+`@absolutejs/sync-pack-triage/postgres` exports `triageTable`,
+`createTriageTable(name)`, and `createPostgresTriageStore`. Add the table to your
+host's Drizzle schema/migrations, and use a Sync transaction callback:
+
+```ts
+const engine = createSyncEngine({ transaction: (run) => db.transaction(run) });
+const store = createPostgresTriageStore({
+  db,
+  getActorId: (ctx) => ctx.userId,
+});
+engine.registerPack(
+  createTriagePack({ store, mode: "refetch", wakeCron: null }),
+);
+```
+
+The Postgres adapter requires Drizzle 1.0 RC4 or later. Importing the core pack
+does not require Drizzle. `mode: 'refetch'` supports metadata-only Postgres table
+revision notifications; register the pack's table with the host revision source.
+The host still authenticates contexts and checks access to its resources.
+
+The optional store `patch` method receives a full baseline plus only the fields
+changed by an action and the engine transaction. The Postgres store merges those
+fields atomically, so concurrent seen/mute/dismiss operations do not replace each
+other's unrelated state. Failed mutation batches roll back. Expiry sweeps compare
+snooze state before waking it, preserving a concurrent dismiss or newer snooze.
+Write-command metadata is removed before persistence and never appears in rows.
+
+`wakeCron: null` disables the optional schedule. Hosts can use provider activity
+with `triageVisibility`, or wire the pack schedule to their existing durable
+scheduler. This adapter does not introduce polling or an independent timer loop.
