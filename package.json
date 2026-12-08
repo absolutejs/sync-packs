@@ -12,7 +12,8 @@
 		"triage",
 		"counters",
 		"mentions",
-		"utils"
+		"utils",
+		"chat"
 	],
 	"scripts": {
 		"build": "bun run --filter './*' build",

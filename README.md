@@ -39,3 +39,5 @@ out means rewriting the application. Sync packs ship the same productivity
   contravariance forces this; matches the engine's internal maps.
 - **0.x through pack #3.** Don't promote `SyncPack` to v1 until presence +
   comments + digest all ship and the API has been exercised.
+
+The [chat pack](./chat) exposes account-scoped live conversations and message history, with a transactional SQLite store shared by ingestion workers and Sync readers.

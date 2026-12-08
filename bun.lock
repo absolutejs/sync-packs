@@ -8,6 +8,17 @@
         "prettier": "3.5.3",
       },
     },
+    "chat": {
+      "name": "@absolutejs/sync-pack-chat",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.3.14",
+      },
+      "peerDependencies": {
+        "@absolutejs/chat": "^0.1.0",
+        "@absolutejs/sync": ">=3.0.0 <4",
+      },
+    },
     "comments": {
       "name": "@absolutejs/sync-pack-comments",
       "version": "0.7.2",
@@ -168,11 +179,15 @@
     },
   },
   "packages": {
+    "@absolutejs/chat": ["@absolutejs/chat@0.1.0", "", {}, "sha512-MswtXAa2fjptkDG2XGl9tTvIMJPgfPAaHPej13USwqKYy2u0p9vvDskY96oqSqydaktNmfHTDD9+FUx76qRFbg=="],
+
     "@absolutejs/handoff": ["@absolutejs/handoff@0.1.0", "", { "dependencies": { "@absolutejs/manifest": "0.7.2", "@sinclair/typebox": "0.34.52" } }, "sha512-P9Wr2oyYBcj7mriCV4h9zRlLGijee/7DW8USVkl/m4ovql7zpITy547jy6j8+HC5v5Ocs+TVcMYmrROEEBupNg=="],
 
     "@absolutejs/manifest": ["@absolutejs/manifest@0.9.0", "", { "peerDependencies": { "@sinclair/typebox": ">=0.34.0 <0.35.0" }, "bin": { "absolute-manifest": "dist/cli.js" } }, "sha512-naNDdwNoWQgJ3HuFbAu1UcOVR7SGpLBJz/seO8MMX32vrxk6esgzY7OB1CL8YDOegtI/EqQfcvnulnP66A9aGg=="],
 
     "@absolutejs/sync": ["@absolutejs/sync@3.0.0", "", { "dependencies": { "@absolutejs/manifest": "^0.9.0", "@absolutejs/telemetry": ">=0.2.0 <0.4.0", "@sinclair/typebox": "^0.34.0" }, "peerDependencies": { "@absolutejs/isolated-jsc": ">=0.12.2 <0.13.0", "@angular/core": ">=21.2.18 <22", "@elysia/cron": "^2.0.0-rc.0", "@modelcontextprotocol/sdk": ">=1.29.0 <2", "@tanstack/db": ">=0.6.16 <0.7", "drizzle-orm": ">=1.0.0-rc.4 <2", "elysia": "^2.0.0-rc.0", "react": ">=19.2.8 <20", "svelte": ">=5.56.7 <6", "vue": ">=3.5.40 <4" }, "optionalPeers": ["@absolutejs/isolated-jsc", "@angular/core", "@elysia/cron", "@modelcontextprotocol/sdk", "@tanstack/db", "drizzle-orm", "elysia", "react", "svelte", "vue"] }, "sha512-mBIUUICEDTqsg9lTq0BHpk113YGeIvJnAEHBAcRt0X8h2M9fnQgkcfbzGDWNk8t2i6T6kxmvrfzSFJz1+kBwlw=="],
+
+    "@absolutejs/sync-pack-chat": ["@absolutejs/sync-pack-chat@workspace:chat"],
 
     "@absolutejs/sync-pack-comments": ["@absolutejs/sync-pack-comments@workspace:comments"],
 
