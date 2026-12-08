@@ -93,11 +93,9 @@ export async function refreshChatHistory(
 ) {
   if (!Number.isSafeInteger(maxPages) || maxPages < 1)
     throw new Error("Expected a positive history page budget");
-  if (!adapter.readChanges)
-    throw new Error("Snapshot recovery requires an incremental baseline");
   const expected = await store.getCheckpoint(adapter.account);
-  const baseline = await adapter.readChanges(null);
-  if (baseline.kind === "expired")
+  const baseline = await adapter.readChanges?.(null);
+  if (baseline?.kind === "expired")
     throw new Error("Chat provider could not establish a baseline");
   const messages: ChatMessage[] = [];
   let pages = 0;
@@ -132,7 +130,7 @@ export async function refreshChatHistory(
   return (await store.replaceSnapshot(
     adapter.account,
     expected,
-    baseline.nextCheckpoint,
+    baseline?.nextCheckpoint ?? "snapshot:" + crypto.randomUUID(),
     messages,
   ))
     ? "applied"

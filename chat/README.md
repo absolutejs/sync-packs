@@ -7,3 +7,5 @@ Import createSQLiteChatHistoryStore from the /sqlite entry point or implement Ch
 For initial import or explicit recovery, call refreshChatHistory(adapter, store, maxPages) after checking the account's access. It captures a baseline, walks all visible conversations and message pages, and atomically replaces the account's history. An incomplete read leaves the old data and checkpoint intact. Suspend reads while recovering revoked access. Use a page budget appropriate for the connection.
 
 With SQLite, install the triggers from sqliteChangelogSchema({tables:{chat_messages:["provider","connection_id","conversation_id","message_id"]}}) from @absolutejs/sync/sqlite. Connect its polling change source to the engine. The changelog needs row identifiers only; the collections re-read authorized rows on change.
+
+For history-only adapters such as Slack, refreshChatHistory replaces the stored snapshot after a complete read and uses a local revision to detect concurrent refreshes. A failed page preserves the previous snapshot. Schedule full refreshes within the provider’s rate limits.
