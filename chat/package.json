@@ -1,35 +1,41 @@
 {
   "name": "@absolutejs/sync-pack-chat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Account-scoped live chat history collections and transactional incremental ingestion.",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
     "./sqlite": {
-      "types": "./src/sqlite.ts",
+      "types": "./dist/sqlite.d.ts",
       "import": "./dist/sqlite.js"
     }
   },
   "files": [
+    "CHANGELOG.md",
+    "README.md",
+    "changelog.json",
     "dist",
-    "src",
-    "README.md"
+    "src"
   ],
   "peerDependencies": {
     "@absolutejs/chat": "^0.1.0",
-    "@absolutejs/sync": ">=3.0.0 <4"
+    "@absolutejs/sync": ">=3.0.0 <5"
   },
   "scripts": {
-    "build": "bun build src/index.ts src/sqlite.ts --packages=external --target=bun --outdir dist",
+    "build": "rm -rf dist && bun build src/index.ts src/sqlite.ts --packages=external --target=bun --outdir dist && tsc --project tsconfig.build.json",
     "test": "bun test",
-    "typecheck": "bun check"
+    "typecheck": "bun check",
+    "check:package": "bun run typecheck && bun run build && bun run test && absolute-changelog check --offline",
+    "prepublishOnly": "bun run check:package"
   },
   "license": "Apache-2.0",
   "devDependencies": {
-    "@types/bun": "1.3.14"
+    "@absolutejs/changelog": "^0.10.0",
+    "@types/bun": "1.3.14",
+    "typescript": "5.8.3"
   },
   "publishConfig": {
     "access": "public"

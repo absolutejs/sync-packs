@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Accepts @absolutejs/sync 4, so an app on the current sync installs one copy: the peer range widens to <5 (the pack uses only @absolutejs/sync/engine, which 4.0.0 left unchanged)"
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.5.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Upgrade drizzle-orm (and drizzle-kit) to 1.0.0-rc.6 alongside this release.",

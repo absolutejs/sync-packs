@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-presence",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Per-channel live presence pack for @absolutejs/sync — heartbeat-driven, scoped, TTL-cleaned, with cursor + typing state patches",
   "repository": {
     "type": "git",
@@ -37,11 +37,11 @@
     "prepublishOnly": "bunx absolute-changelog check"
   },
   "peerDependencies": {
-    "@absolutejs/sync": ">=2.11.0 <4"
+    "@absolutejs/sync": ">=2.11.0 <5"
   },
   "devDependencies": {
     "@absolutejs/changelog": "^0.10.0",
-    "@absolutejs/sync": "3.4.6",
+    "@absolutejs/sync": "4.0.0",
     "@types/bun": "1.3.14",
     "prettier": "3.5.3",
     "typescript": "5.8.3"
