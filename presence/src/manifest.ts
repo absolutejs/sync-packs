@@ -1,6 +1,6 @@
 import { defineManifest, toolFactory } from "@absolutejs/manifest";
 import type { SyncPack } from "@absolutejs/sync/engine";
-import { Type } from "@sinclair/typebox";
+import { Type } from "typebox";
 import type { PresencePackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();

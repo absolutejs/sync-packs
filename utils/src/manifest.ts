@@ -1,5 +1,5 @@
 import { defineManifest } from "@absolutejs/manifest";
-import { Type } from "@sinclair/typebox";
+import { Type } from "typebox";
 
 /* Pure helper library (no factory, no config, no runtime instance):
  * settings-empty manifest for catalog identity plus one wiring recipe
