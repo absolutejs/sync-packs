@@ -27,7 +27,7 @@
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts src/sqlite.ts --packages=external --target=bun --outdir dist && tsc --project tsconfig.build.json",
     "test": "bun test",
-    "typecheck": "bun check",
+    "typecheck": "tsc --noEmit",
     "check:package": "bun run typecheck && bun run build && bun run test && absolute-changelog check --offline",
     "prepublishOnly": "bun run check:package"
   },
