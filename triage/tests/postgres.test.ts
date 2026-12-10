@@ -85,6 +85,12 @@ test.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       expect(JSON.stringify(row)).not.toContain("$triagePatch");
       const rows = (await engine.hydrate(name, {}, ctx)) as TriageRow[];
       expect(rows).toHaveLength(1);
+      const stored = await db.execute<{ kind: string; status: string }>(
+        sql.raw(
+          `SELECT jsonb_typeof(data) AS kind, data->>'status' AS status FROM "${name}"`,
+        ),
+      );
+      expect([...stored]).toEqual([{ kind: "object", status: "dismissed" }]);
     } finally {
       await db.execute(sql.raw(`DROP TABLE IF EXISTS "${name}"`));
       await connection.close();
