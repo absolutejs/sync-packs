@@ -12,7 +12,7 @@
       "name": "@absolutejs/sync-pack-chat",
       "version": "0.1.2",
       "devDependencies": {
-        "@absolutejs/changelog": "^0.10.0",
+        "@absolutejs/changelog": "^0.10.3",
         "@types/bun": "1.3.14",
         "typescript": "5.8.3",
       },
@@ -190,7 +190,7 @@
     },
   },
   "packages": {
-    "@absolutejs/changelog": ["@absolutejs/changelog@0.10.0", "", { "dependencies": { "typescript": "^5.8.3" }, "bin": { "absolute-changelog": "dist/cli.js" } }, "sha512-B0IVqK1tMRAtshuj1dhAPOsiMfnq1ZuCoUNKVv2SxWMBCp2ce4PkkQUyQb1++G1Q7niyurzHGGT+UfuP+EQ0kA=="],
+    "@absolutejs/changelog": ["@absolutejs/changelog@0.10.3", "", { "dependencies": { "typescript": "^5.8.3" }, "bin": { "absolute-changelog": "dist/cli.js" } }, "sha512-gmDppNrcxGyyymcGBQ4odDmL3vYxGTlRposTprIe4T8fjJ+PHL6YGr0USeB21wdrYPCReC+DC2RfQU/eb2QMmQ=="],
 
     "@absolutejs/chat": ["@absolutejs/chat@0.1.1", "", {}, "sha512-ReiMiw9TmfThm3TSR0ao3dinE26fHSxp9qdb8W8P8P9DsMRO5kohTJcRLYzeYG6h2J/udsI8Mz6dK12Rwy0DTQ=="],
 
