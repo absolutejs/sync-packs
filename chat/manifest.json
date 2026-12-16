@@ -1,0 +1,37 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/sync-pack-chat",
+    "category": "sync",
+    "tagline": "Ingest incremental chat history into account-scoped collections",
+    "description": "Account-scoped live chat history collections and transactional incremental ingestion.",
+    "docsUrl": "https://github.com/absolutejs/sync-packs/tree/main/chat"
+  },
+  "discovery": {
+    "intents": [
+      "ingest incremental chat history into account-scoped collections"
+    ],
+    "keywords": ["sync", "pack", "chat"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/sync-pack-chat in application code. Additional entry points include ./sqlite."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/chat",
+        "range": "^0.1.0"
+      },
+      {
+        "name": "@absolutejs/sync",
+        "range": ">=3.0.0 <5"
+      }
+    ]
+  }
+}
