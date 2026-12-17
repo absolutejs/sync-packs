@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-notifications",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Per-actor inbox pack for @absolutejs/sync — notify, mark-read, scoped reads, optional TTL auto-archive",
   "repository": {
     "type": "git",
@@ -66,6 +66,15 @@
   ],
   "absolutejs": {
     "manifestContract": 2,
+    "doctorWiring": {
+      "contract": 1,
+      "calls": {
+        ".": [
+          "createNotificationsPack",
+          "createPersistentNotificationsPack"
+        ]
+      }
+    },
     "sync": {
       "localSchema": {
         "version": 1,
