@@ -9,3 +9,10 @@ For initial import or explicit recovery, call refreshChatHistory(adapter, store,
 With SQLite, install the triggers from sqliteChangelogSchema({tables:{chat_messages:["provider","connection_id","conversation_id","message_id"]}}) from @absolutejs/sync/sqlite. Connect its polling change source to the engine. The changelog needs row identifiers only; the collections re-read authorized rows on change.
 
 For history-only adapters such as Slack, refreshChatHistory replaces the stored snapshot after a complete read and uses a local revision to detect concurrent refreshes. A failed page preserves the previous snapshot. Schedule full refreshes within the provider’s rate limits.
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the history store is recorded under
+`sync_pack_stores` (`chat.getCheckpoint`, `chat.replaceSnapshot`, ...) and a
+history refresh records the provider's reads under `sync_source_reads`
+(`chat.provider.listConversations`, ...), from `@absolutejs/sync/health`.

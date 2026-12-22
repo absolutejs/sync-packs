@@ -5,6 +5,28 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
+					"symbols": [
+						"createChatPack",
+						"refreshChatHistory"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "The history store is recorded under sync_pack_stores, and refreshChatHistory records the provider's reads under sync_source_reads (@absolutejs/sync/health)",
+					"symbols": [
+						"createChatPack",
+						"refreshChatHistory"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.2.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}

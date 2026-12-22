@@ -111,3 +111,10 @@ The collection named after `table` filters both actor ownership and current reso
 Use the supplied engine transaction for writes. `savePreferences` must atomically compare `expectedUpdatedAt`, persist the values and advance its timestamp. The host owns notification creation: insert rows and enqueue ABS Queue jobs in the same transaction as the business event. No client-callable notification-creation mutation is exposed. Recheck resource access, channel preferences and account status before external delivery. Email, retries and templates remain Dispatch/Queue and host concerns.
 
 The existing synchronous `createNotificationsPack` API is unchanged.
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` from `@absolutejs/sync/health` (`notifications.getById`,
+`notifications.expired`, `notifications.writer.insert`, ...). The persistent
+inbox's store records as `notifications.persistent.<method>`.

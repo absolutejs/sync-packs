@@ -103,3 +103,9 @@ display), it subscribes to the `presence` collection — it does not call
 - `schedules`: `presence:cleanup` with a retry policy
 
 This is inspectable at runtime via `engine.inspect().packs`.
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` from `@absolutejs/sync/health` (`presence.expired`,
+`presence.reader.all`, `presence.writer.update`, ...).

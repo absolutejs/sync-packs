@@ -85,6 +85,12 @@ The `wakeCron` sweep only exists to turn an expired snooze into a live change ev
 
 `{ resourceKind?, status? }`. Both are optional; `status` is resolved with `triageVisibility` at the current time and **without** a per-row activity timestamp, because this pack owns triage state and not your activity feed. If you want activity-aware resurfacing inside a live query, join this table in your own collection and call `triageVisibility` there with your own timestamp.
 
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` from `@absolutejs/sync/health` (`triage.all`,
+`triage.getById`, `triage.due`, `triage.writer.insert`, ...).
+
 ## License
 
 Apache-2.0

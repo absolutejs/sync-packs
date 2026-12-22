@@ -47,6 +47,12 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import {
+	recordSyncCall,
+	recordSyncFailure,
+	recordSyncSuccess,
+	watchSyncStore
+} from '@absolutejs/sync/health';
 
 /** One row per actor — created on first successful send, updated after each. */
 export type DigestCursor = {
@@ -217,7 +223,12 @@ export const createDigestPack = <Ctx = CollectionContext>(
 		60 *
 		60 *
 		1000;
-	const store = config.store ?? createInMemoryDigestStore();
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'digest',
+		config.store ?? createInMemoryDigestStore()
+	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
 		((ctx: CollectionContext) =>
@@ -319,7 +330,13 @@ export const createDigestPack = <Ctx = CollectionContext>(
 				...(config.retry !== undefined ? { retry: config.retry } : {}),
 				run: async ({ actions }) => {
 					const t = now();
-					const actors = await config.listActors();
+					// Recorded in @absolutejs/sync/health: the host's reads under
+					// `sync_pack_stores`, sends under `sync_pack_delivery`.
+					const actors = await recordSyncCall(
+						'store',
+						'digest.listActors',
+						() => config.listActors()
+					);
 					let processed = 0;
 					for (const actorId of actors) {
 						if (processed >= maxActorsPerFire) break;
@@ -338,7 +355,13 @@ export const createDigestPack = <Ctx = CollectionContext>(
 									? null
 									: new Date(cursor.lastSentAt);
 							payload = await config.buildDigest(actorId, since);
+							recordSyncSuccess('store', 'digest.buildDigest');
 						} catch (error) {
+							recordSyncFailure(
+								'store',
+								'digest.buildDigest',
+								error
+							);
 							onActorFailure({
 								actorId,
 								error,
@@ -362,7 +385,9 @@ export const createDigestPack = <Ctx = CollectionContext>(
 						}
 						try {
 							await config.send(payload);
+							recordSyncSuccess('send', 'digest.send');
 						} catch (error) {
+							recordSyncFailure('send', 'digest.send', error);
 							onActorFailure({
 								actorId,
 								error,

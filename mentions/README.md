@@ -46,6 +46,14 @@ The host calls `mentions:record` **right after** its own post mutation succeeds,
 
 Mention rows are idempotent (`(sourceKind, sourceId, mentionedActorId)` is the primary key), so re-calling `mentions:record` on an edit of the same source body does **not** re-fire `onMention` for the same target. Self-mentions are skipped automatically.
 
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` (`mentions.writer.insert`, ...), and the `onMention` hook,
+which is how hosts send mention alerts, under `sync_pack_delivery`
+(`mentions.onMention`), from `@absolutejs/sync/health`. A throwing hook still
+never rolls back the recorded row.
+
 ## License
 
 Apache License 2.0. See [LICENSE](./LICENSE).

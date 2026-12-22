@@ -12,6 +12,7 @@ import {
   defineSyncPack,
   type CollectionContext,
 } from "@absolutejs/sync/engine";
+import { watchSyncCalls, watchSyncStore } from "@absolutejs/sync/health";
 
 export interface ChatHistoryStore extends ChatSyncStore {
   replaceSnapshot(
@@ -37,7 +38,9 @@ export interface ChatPackOptions<Ctx> {
 export function createChatPack<Ctx = CollectionContext>(
   options: ChatPackOptions<Ctx>,
 ) {
-  const { store, resolveAccount } = options;
+  const { resolveAccount } = options;
+  // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+  const store = watchSyncStore("store", "chat", options.store);
   type Params = { connectionId: string; conversationId: string };
   const table = "chat_messages";
   return defineSyncPack({
@@ -93,6 +96,10 @@ export async function refreshChatHistory(
 ) {
   if (!Number.isSafeInteger(maxPages) || maxPages < 1)
     throw new Error("Expected a positive history page budget");
+  // Recorded in @absolutejs/sync/health: the history store under
+  // `sync_pack_stores`, the provider's reads under `sync_source_reads`.
+  store = watchSyncStore("store", "chat", store);
+  adapter = watchSyncCalls("source", adapter, { prefix: "chat.provider." });
   const expected = await store.getCheckpoint(adapter.account);
   const baseline = await adapter.readChanges?.(null);
   if (baseline?.kind === "expired")

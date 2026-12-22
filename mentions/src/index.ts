@@ -46,6 +46,11 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import {
+	recordSyncFailure,
+	recordSyncSuccess,
+	watchSyncStore
+} from '@absolutejs/sync/health';
 
 /** One row per `(sourceKind, sourceId, mentionedActorId)`. */
 export type MentionRow = {
@@ -202,7 +207,12 @@ export const createMentionsPack = <Ctx = CollectionContext>(
 	const recordMutationName = `${prefix}mentions:record`;
 	const resolveMutationName = `${prefix}mentions:resolve`;
 	const dismissMutationName = `${prefix}mentions:dismiss`;
-	const store = config.store ?? createInMemoryMentionsStore();
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'mentions',
+		config.store ?? createInMemoryMentionsStore()
+	);
 	const now = config.now ?? Date.now;
 	const pattern = config.pattern ?? DEFAULT_MENTION_PATTERN;
 	const snippetRadius = config.snippetRadius ?? DEFAULT_SNIPPET_RADIUS;
@@ -394,7 +404,15 @@ export const createMentionsPack = <Ctx = CollectionContext>(
 									ctx as CollectionContext,
 									actions as MutationActions
 								);
+								// Recorded for `sync_pack_delivery`: the hook is
+								// how hosts send mention alerts.
+								recordSyncSuccess('send', 'mentions.onMention');
 							} catch (error) {
+								recordSyncFailure(
+									'send',
+									'mentions.onMention',
+									error
+								);
 								console.error(
 									'[sync-pack-mentions] onMention hook threw:',
 									error

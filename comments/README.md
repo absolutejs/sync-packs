@@ -187,3 +187,12 @@ Provide `store.list(resourceId, ctx)` and `store.insert(row, ctx, tx)`. The latt
 The collection is named after `table`, scoped by `{resourceId}`; the mutation is `table + ':create'`. It accepts `{resourceId, body, mentions?, links?}`. Actor, ID and timestamp are server-generated. Mentions are explicit actor IDs validated through the host's resource permissions; links require HTTPS without embedded credentials. Bodies are plain text (10,000 characters), with up to 50 mentions and 10 supporting links. Render bodies as text, never raw HTML. No editing/deletion or threading is exposed by this append-only API; `createCommentsPack` remains the existing synchronous threaded API.
 
 This package records mention metadata. Delivery, inboxes, and email are separate host integrations; mentioning someone never grants access.
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` from `@absolutejs/sync/health`: `comments.getById`,
+`comments.reader.all`, `comments.writer.insert` and the rest. The persistent
+stream's store records as `comments.persistent.list` and
+`comments.persistent.insert`. A store that keeps failing fails the check and
+names the call.

@@ -5,6 +5,26 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
+					"symbols": [
+						"createTriagePack"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "The triage store is recorded under sync_pack_stores (@absolutejs/sync/health)",
+					"symbols": [
+						"createTriagePack"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.6.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Accepts @absolutejs/sync 4, so an app on the current sync installs one copy: the peer range widens to <5 (the pack uses only @absolutejs/sync/engine, which 4.0.0 left unchanged)"
 				}

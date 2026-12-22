@@ -38,6 +38,7 @@ import {
   type SyncPack,
   type TableWriter,
 } from "@absolutejs/sync/engine";
+import { watchSyncStore } from "@absolutejs/sync/health";
 
 /** Where a resource sits in one actor's queue. */
 export type TriageStatus = "active" | "dismissed" | "snoozed";
@@ -291,7 +292,12 @@ export const createTriagePack = <Ctx = CollectionContext>(
   const prefix = config.prefix ?? "";
   const table = `${prefix}triage`;
   const now = config.now ?? Date.now;
-  const store = config.store ?? createInMemoryTriageStore<Ctx>();
+  // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+  const store = watchSyncStore(
+    "store",
+    "triage",
+    config.store ?? createInMemoryTriageStore<Ctx>(),
+  );
   const maxBulkSize = config.maxBulkSize ?? DEFAULT_MAX_BULK_SIZE;
   const wakeCron =
     config.wakeCron === undefined ? DEFAULT_WAKE_CRON : config.wakeCron;
