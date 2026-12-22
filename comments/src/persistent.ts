@@ -5,6 +5,7 @@ import {
   UnauthorizedError,
   type SyncPack,
 } from "@absolutejs/sync/engine";
+import { watchSyncStore } from "@absolutejs/sync/health";
 
 export type CommentLink = { label: string; url: string };
 export type PersistentComment = {
@@ -106,6 +107,8 @@ export function createPersistentCommentsPack<Ctx, Tx = unknown>(
   config: PersistentCommentsConfig<Ctx, Tx>,
 ): SyncPack {
   const { table } = config;
+  // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+  const store = watchSyncStore("store", "comments.persistent", config.store);
   const allowed = async (id: string, ctx: Ctx) =>
     !!(await config.getActorId(ctx)) &&
     (await config.canReadResource(id, ctx)) &&
@@ -135,7 +138,7 @@ export function createPersistentCommentsPack<Ctx, Tx = unknown>(
               throw Error(
                 "Invalid comment mention: recipient must have resource access",
               );
-          return config.store.insert({ ...value, ...draft }, ctx, tx as Tx);
+          return store.insert({ ...value, ...draft }, ctx, tx as Tx);
         },
         update: () => {
           throw Error("Comment streams are append-only");
@@ -155,7 +158,7 @@ export function createPersistentCommentsPack<Ctx, Tx = unknown>(
           (await config.canReadResource(params.resourceId, ctx)),
         hydrate: async (params, ctx) =>
           (await config.canReadResource(params.resourceId, ctx))
-            ? (await config.store.list(params.resourceId, ctx)).filter(
+            ? (await store.list(params.resourceId, ctx)).filter(
                 (row) => row.resourceId === params.resourceId,
               )
             : [],

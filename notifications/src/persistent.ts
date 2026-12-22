@@ -5,6 +5,7 @@ import {
   UnauthorizedError,
   type SyncPack,
 } from "@absolutejs/sync/engine";
+import { watchSyncStore } from "@absolutejs/sync/health";
 export type PersistentNotification = {
   id: string;
   actorId: string;
@@ -74,7 +75,13 @@ export function createPersistentNotificationsPack<Ctx, Tx = unknown>(config: {
     ) => Awaitable<PreferencesRecord>;
   };
 }): SyncPack {
-  const { table, preferencesTable, store } = config;
+  const { table, preferencesTable } = config;
+  // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+  const store = watchSyncStore(
+    "store",
+    "notifications.persistent",
+    config.store,
+  );
   const own = async (id: string, ctx: Ctx) => {
     const actor = await config.getActorId(ctx),
       row = typeof id === "string" ? await store.get(id) : undefined;

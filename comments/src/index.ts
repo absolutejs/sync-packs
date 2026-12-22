@@ -40,6 +40,7 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import { watchSyncStore } from '@absolutejs/sync/health';
 
 /** A comment row stored in the pack's owned table. */
 export type CommentRow = {
@@ -312,7 +313,12 @@ export const createCommentsPack = <
 	const editMutationName = `${prefix}comments:edit`;
 	const deleteMutationName = `${prefix}comments:delete`;
 	const maxDepth = config.maxDepth ?? DEFAULT_MAX_DEPTH;
-	const store = config.store ?? createInMemoryCommentsStore();
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'comments',
+		config.store ?? createInMemoryCommentsStore()
+	);
 	const now = config.now ?? Date.now;
 	const newId =
 		config.newId ?? (() => globalThis.crypto.randomUUID());

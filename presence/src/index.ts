@@ -36,6 +36,7 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import { watchSyncStore } from '@absolutejs/sync/health';
 
 /** Per-actor presence row stored in the pack's owned table. */
 export type PresenceRow<State = unknown> = {
@@ -235,8 +236,13 @@ export const createPresencePack = <
 	const typingTtlMs =
 		(config.typingTtlSec ?? DEFAULT_TYPING_TTL_SEC) * 1000;
 	const cleanupCron = config.cleanupCron ?? DEFAULT_CLEANUP_CRON;
-	const store = (config.store ?? createInMemoryPresenceStore<State>()) as
-		PresenceStore<State>;
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'presence',
+		(config.store ??
+			createInMemoryPresenceStore<State>()) as PresenceStore<State>
+	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
 		((ctx: CollectionContext) =>

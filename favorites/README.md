@@ -126,3 +126,9 @@ Pass a `prefix` to coexist with another favorites pack instance (e.g. a
 engine.registerPack(createFavoritesPack({ prefix: 'team_', /* ... */ }));
 engine.registerPack(createFavoritesPack({ prefix: 'private_', /* ... */ }));
 ```
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, the store's calls are recorded under
+`sync_pack_stores` from `@absolutejs/sync/health` (`favorites.getById`,
+`favorites.reader.all`, `favorites.writer.insert`, ...).

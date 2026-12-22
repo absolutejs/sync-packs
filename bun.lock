@@ -13,12 +13,13 @@
       "version": "0.1.2",
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.3",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
         "@absolutejs/chat": "^0.1.0",
-        "@absolutejs/sync": ">=3.0.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "comments": {
@@ -30,13 +31,13 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "counters": {
@@ -48,7 +49,7 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
@@ -66,13 +67,13 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "favorites": {
@@ -84,13 +85,13 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "mentions": {
@@ -102,31 +103,31 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "notifications": {
       "name": "@absolutejs/sync-pack-notifications",
-      "version": "0.5.3",
+      "version": "0.5.4",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "presence": {
@@ -138,13 +139,13 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
       },
     },
     "triage": {
@@ -156,14 +157,14 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "drizzle-orm": "1.0.0-rc.6",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
-        "@absolutejs/sync": ">=2.11.0 <5",
+        "@absolutejs/sync": ">=4.4.2 <5",
         "drizzle-orm": ">=1.0.0-rc.6 <2",
       },
       "optionalPeers": [
@@ -179,7 +180,7 @@
       },
       "devDependencies": {
         "@absolutejs/changelog": "^0.10.0",
-        "@absolutejs/sync": "4.0.0",
+        "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
@@ -198,7 +199,7 @@
 
     "@absolutejs/manifest": ["@absolutejs/manifest@0.10.0", "", { "peerDependencies": { "typebox": ">=1.3.0 <2" }, "bin": { "absolute-manifest": "dist/cli.js" } }, "sha512-aBzi7PPFfEl51DdJfB2XXT5KHBiLlB0KeNHsU68XnfeqZmjOtFdxlcxYjbGep94sDTCgAbapNLCT+D4azDL5Eg=="],
 
-    "@absolutejs/sync": ["@absolutejs/sync@4.0.0", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.4.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/isolated-jsc": ">=0.12.2 <1.0.0", "@angular/core": ">=21.2.18 <22", "@elysia/cron": "^2.0.0-rc.0", "@modelcontextprotocol/sdk": ">=1.29.0 <2", "@tanstack/db": ">=0.6.16 <0.7", "drizzle-orm": ">=1.0.0-rc.6 <2", "elysia": "^2.0.0-rc.0", "react": ">=19.2.8 <20", "svelte": ">=5.56.7 <6", "vue": ">=3.5.40 <4" }, "optionalPeers": ["@absolutejs/isolated-jsc", "@angular/core", "@elysia/cron", "@modelcontextprotocol/sdk", "@tanstack/db", "drizzle-orm", "elysia", "react", "svelte", "vue"] }, "sha512-imufAF6ypOPS6Mtg6wFuq+5xGA0q+wFjmEKdXakjwTJWfVKxF+lZOOD50TnMGZ92lw7oIbKiqke6kRspvQnKMw=="],
+    "@absolutejs/sync": ["@absolutejs/sync@4.4.2", "", { "dependencies": { "@absolutejs/manifest": "^0.10.0", "@absolutejs/telemetry": "^0.5.0", "typebox": "^1.4.8" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <1.0.0", "@absolutejs/isolated-jsc": ">=0.12.2 <1.0.0", "@angular/core": ">=21.2.18 <22", "@elysia/cron": "^2.0.0-rc.0", "@modelcontextprotocol/sdk": ">=1.29.0 <2", "@tanstack/db": ">=0.6.16 <0.7", "drizzle-orm": ">=1.0.0-rc.6 <2", "elysia": "^2.0.0-rc.0", "react": ">=19.2.8 <20", "svelte": ">=5.56.7 <6", "vue": ">=3.5.40 <4" }, "optionalPeers": ["@absolutejs/health", "@absolutejs/isolated-jsc", "@angular/core", "@elysia/cron", "@modelcontextprotocol/sdk", "@tanstack/db", "drizzle-orm", "elysia", "react", "svelte", "vue"] }, "sha512-nzin7eW2owMqoNar7SDD/MWHMGMWAMxeT+8RqSTDy4Gvz2B2HsKHgUZ3Orn2VC5k9hREyS7/WyvT7822FfFH4A=="],
 
     "@absolutejs/sync-pack-chat": ["@absolutejs/sync-pack-chat@workspace:chat"],
 
@@ -220,7 +221,7 @@
 
     "@absolutejs/sync-pack-utils": ["@absolutejs/sync-pack-utils@workspace:utils"],
 
-    "@absolutejs/telemetry": ["@absolutejs/telemetry@0.4.0", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["drizzle-orm"] }, "sha512-Z4yc3h278/4Nhw/02ruDa9dZW7MOvBsjFj5Homdo9mU9NwElqxqyftrZi9fHQmdyvCxxIDEZSwy4EWF0wq18EQ=="],
+    "@absolutejs/telemetry": ["@absolutejs/telemetry@0.5.0", "", { "dependencies": { "@absolutejs/handoff": "^0.1.1" }, "peerDependencies": { "@absolutejs/health": ">=0.6.0 <0.8.0", "drizzle-orm": ">=1.0.0-rc.6 <2" }, "optionalPeers": ["@absolutejs/health", "drizzle-orm"] }, "sha512-Rjon6XucJWRdB14T/H5HtmEQpnXvG/fm2Udd81SGfHDVDgx5NaPBJrQ36VAVRjNyxCJrh+3rPwP+Wo55ze8lYg=="],
 
     "@types/bun": ["@types/bun@1.3.14", "", { "dependencies": { "bun-types": "1.3.14" } }, "sha512-h1hFqFVcvAvD9j9K7ZW7vd82aSA+rTdznZa+5bwvCwqSB1jmmfLcbIWhOLx1/+boy/xmjgCs/OMUL8hRJSmnPw=="],
 

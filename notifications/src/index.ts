@@ -24,6 +24,7 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import { watchSyncStore } from '@absolutejs/sync/health';
 
 /** One notification for one actor. */
 export type NotificationRow = {
@@ -161,7 +162,12 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 	const markReadMutationName = `${prefix}notifications:markRead`;
 	const markAllReadMutationName = `${prefix}notifications:markAllRead`;
 	const cleanupScheduleName = `${prefix}notifications:cleanup`;
-	const store = config.store ?? createInMemoryNotificationsStore();
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'notifications',
+		config.store ?? createInMemoryNotificationsStore()
+	);
 	const now = config.now ?? Date.now;
 	const newId =
 		config.newId ?? (() => globalThis.crypto.randomUUID());

@@ -136,3 +136,15 @@ engine.registerPack(createDigestPack({ prefix: 'cust_', /* ... */ }));
 // Schedules:    team_digest:fire,     cust_digest:fire
 // Collections:  team_digest_cursors,  cust_digest_cursors
 ```
+
+## Health checks
+
+With `@absolutejs/sync` 4.4.2 or later, each fire records into
+`@absolutejs/sync/health`:
+
+- `send` under `sync_pack_delivery` (`digest.send`), so failing digest emails
+  show on the status page;
+- `listActors`, `buildDigest` and the cursor store under `sync_pack_stores`
+  (`digest.listActors`, `digest.buildDigest`, `digest.writer.insert`, ...).
+
+`onActorFailure` still hears about each failure.

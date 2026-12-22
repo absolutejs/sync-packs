@@ -25,6 +25,7 @@ import {
 	type TableReader,
 	type TableWriter
 } from '@absolutejs/sync/engine';
+import { watchSyncStore } from '@absolutejs/sync/health';
 
 /** A single favorited resource for a single actor. */
 export type FavoriteRow = {
@@ -150,7 +151,12 @@ export const createFavoritesPack = <
 	const favoriteMutationName = `${prefix}favorites:favorite`;
 	const unfavoriteMutationName = `${prefix}favorites:unfavorite`;
 	const toggleMutationName = `${prefix}favorites:toggle`;
-	const store = config.store ?? createInMemoryFavoritesStore();
+	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
+	const store = watchSyncStore(
+		'store',
+		'favorites',
+		config.store ?? createInMemoryFavoritesStore()
+	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
 		((ctx: CollectionContext) =>
