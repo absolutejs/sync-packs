@@ -37,7 +37,7 @@ describe('createCommentsPack', () => {
 	test('create + read happy path: comment appears in the resource\'s collection', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -80,7 +80,7 @@ describe('createCommentsPack', () => {
 		const canRead = (resourceId: string, ctx: Ctx) =>
 			resourceId === 'public' || ctx.userId === 'alice';
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: canRead,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()
@@ -121,7 +121,7 @@ describe('createCommentsPack', () => {
 	test('replies attach to a parent and depth increments', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()
@@ -146,7 +146,7 @@ describe('createCommentsPack', () => {
 	test('maxDepth is enforced', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				maxDepth: 2,
@@ -190,7 +190,7 @@ describe('createCommentsPack', () => {
 	test('parent-resource mismatch is rejected', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()
@@ -221,7 +221,7 @@ describe('createCommentsPack', () => {
 		const engine = createSyncEngine();
 		let clock = 100;
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -259,9 +259,9 @@ describe('createCommentsPack', () => {
 
 	test('delete is author OR moderator', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryCommentsStore();
+		const store = createInMemoryCommentsStore({synthetic:true});
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canModerate: (ctx) => ctx.isModerator === true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
@@ -326,7 +326,7 @@ describe('createCommentsPack', () => {
 			isEmpty: () => true
 		};
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				bodyCrdt: stubCrdt as never,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId
@@ -343,14 +343,14 @@ describe('createCommentsPack', () => {
 	test('prefix produces distinct table + mutation names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				prefix: 'docs_'
 			})
 		);
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				prefix: 'chat_'
@@ -375,7 +375,7 @@ describe('createCommentsPack', () => {
 	test('engine.inspect() surfaces the pack', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId
 			})
@@ -412,7 +412,7 @@ describe('createCommentsPack', () => {
 	test('joinUsers undefined: no comments-with-author collection is registered', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId
 			})
@@ -425,7 +425,7 @@ describe('createCommentsPack', () => {
 		const engine = createSyncEngine();
 		engine.registerReader('users', wireUsers([]));
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				joinUsers: { hydrate: () => [] }
@@ -446,7 +446,7 @@ describe('createCommentsPack', () => {
 		];
 		engine.registerReader('users', wireUsers(users));
 		engine.registerPack(
-			createCommentsPack<Ctx, AuthorRow>({
+			createCommentsPack<Ctx, AuthorRow>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				joinUsers: { hydrate: () => users },
@@ -493,7 +493,7 @@ describe('createCommentsPack', () => {
 		const engine = createSyncEngine();
 		engine.registerReader('users', wireUsers([]));
 		engine.registerPack(
-			createCommentsPack<Ctx, AuthorRow>({
+			createCommentsPack<Ctx, AuthorRow>({ synthetic:true,
 				canReadResource: (resourceId, ctx) =>
 					resourceId === 'public' || ctx.userId === 'alice',
 				getActorId: (ctx) => ctx.userId,
@@ -520,7 +520,7 @@ describe('createCommentsPack', () => {
 	test('search undefined: no comments-search collection is registered', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId
 			})
@@ -533,7 +533,7 @@ describe('createCommentsPack', () => {
 	test('search set: full-text search collection returns ranked hits over body', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -577,7 +577,7 @@ describe('createCommentsPack', () => {
 		];
 		engine.registerReader('users', wireUsers(users));
 		engine.registerPack(
-			createCommentsPack<Ctx, AuthorRow>({
+			createCommentsPack<Ctx, AuthorRow>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				joinUsers: { hydrate: () => users },
@@ -615,7 +615,7 @@ describe('createCommentsPack', () => {
 	test('reactions undefined: no comment_reactions surfaces are registered', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId
 			})
@@ -630,7 +630,7 @@ describe('createCommentsPack', () => {
 	test('reactions: react inserts; subscription returns reactions per comment', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -670,7 +670,7 @@ describe('createCommentsPack', () => {
 	test('react is idempotent: deterministic row id, second call no-ops', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -700,7 +700,7 @@ describe('createCommentsPack', () => {
 	test('toggleReaction inserts then deletes', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -729,7 +729,7 @@ describe('createCommentsPack', () => {
 	test('allowedEmojis: react with a non-allowed emoji is rejected', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -754,7 +754,7 @@ describe('createCommentsPack', () => {
 	test('canReadResource gates the reactions collection', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: (resourceId, ctx) =>
 					resourceId === 'public' || ctx.userId === 'alice',
 				getActorId: (ctx) => ctx.userId,
@@ -787,7 +787,7 @@ describe('createCommentsPack', () => {
 	test('inspect surfaces ownsTables including the reactions table when enabled', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				reactions: {}

@@ -13,7 +13,7 @@ beforeEach(() => clearSyncHealthLog());
 
 describe('comments health recording', () => {
 	test('a store that keeps failing fails sync_pack_stores and names the call', async () => {
-		const memory = createInMemoryCommentsStore();
+		const memory = createInMemoryCommentsStore({synthetic:true});
 		const store = {
 			...memory,
 			writer: {
@@ -27,7 +27,7 @@ describe('comments health recording', () => {
 		};
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createCommentsPack<Ctx>({
+			createCommentsPack<Ctx>({ synthetic:true,
 				canReadResource: () => true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,

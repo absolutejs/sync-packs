@@ -20,7 +20,7 @@ export type InboxStore = {
 	durable: true;
 	transaction<T>(
 		owner: InboxOwner,
-		work: (tx: InboxTransaction) => Promise<T>
+		work: (tx: InboxTransaction) => Promise<T>,
 	): Promise<T>;
 };
 type Runner = {
@@ -28,9 +28,9 @@ type Runner = {
 		work: (tx: {
 			query(
 				q: string,
-				params: unknown[]
+				params: unknown[],
 			): Promise<{ rows: Record<string, unknown>[] }>;
-		}) => Promise<T>
+		}) => Promise<T>,
 	): Promise<T>;
 };
 export const INBOX_SCHEMA = `CREATE TABLE IF NOT EXISTS absolute_sync_alerts(owner_key text NOT NULL,k text NOT NULL,content text NOT NULL,PRIMARY KEY(owner_key,k))`;
@@ -41,8 +41,8 @@ function fields(...x: string[]) {
 	need(
 		x.every(
 			(v) =>
-				typeof v === 'string' && v.trim() === v && v.length && v.length <= 1024
-		)
+				typeof v === 'string' && v.trim() === v && v.length && v.length <= 1024,
+		),
 	);
 }
 function hash(...x: unknown[]) {
@@ -57,28 +57,28 @@ export function postgresInboxStore(runner: Runner): InboxStore {
 			return runner.transaction(async (sql) => {
 				await sql.query(
 					'SELECT pg_advisory_xact_lock(hashtextextended($1,5264))',
-					[owner]
+					[owner],
 				);
 				return work({
 					async get(k) {
 						return (
 							await sql.query(
 								'SELECT content FROM absolute_sync_alerts WHERE owner_key=$1 AND k=$2',
-								[owner, k]
+								[owner, k],
 							)
 						).rows[0]?.content as string | undefined;
 					},
 					async put(k, v) {
 						await sql.query(
 							'INSERT INTO absolute_sync_alerts VALUES($1,$2,$3) ON CONFLICT(owner_key,k) DO UPDATE SET content=excluded.content',
-							[owner, k, v]
+							[owner, k, v],
 						);
 					},
 					async list(prefix, limit, before) {
 						return (
 							await sql.query(
 								'SELECT k FROM absolute_sync_alerts WHERE owner_key=$1 AND starts_with(k,$2) AND ($3::text IS NULL OR k<$3) ORDER BY k DESC LIMIT $4',
-								[owner, prefix, before ?? null, limit]
+								[owner, prefix, before ?? null, limit],
 							)
 						).rows.map((x) => String(x.k));
 					},
@@ -126,10 +126,14 @@ type Entry = {
 };
 export type InboxOptions = InboxOwner & {
 	store: InboxStore;
+	visibleMention?: (
+		scope: InboxOwner,
+		mention: NonNullable<AlertIntent['mention']>,
+	) => Promise<boolean>;
 	verifyAdoption?: (
 		owner: InboxOwner,
 		kind: string,
-		choice: { email: boolean; inApp: boolean; since: number; review: string }
+		choice: { email: boolean; inApp: boolean; since: number; review: string },
 	) => Promise<boolean>;
 	codec: {
 		seal(binding: string, plaintext: string): Promise<string>;
@@ -161,13 +165,20 @@ export function createActorInbox(options: InboxOptions) {
 	need(
 		store?.durable === true &&
 			typeof codec?.open === 'function' &&
-			typeof codec.seal === 'function'
+			typeof codec.seal === 'function',
 	);
 	const scope = Object.freeze({ tenant, actor });
 	const guard = async (step: string, id: string) => {
 		fields(id);
 		need((await permission(scope, step, id)) === true);
 	};
+	const visible = async (intent: AlertIntent) =>
+		intent.kind !== 'comment.mention' ||
+		(!!intent.mention &&
+			(await options.visibleMention?.(
+				scope,
+				structuredClone(intent.mention),
+			)) === true);
 	const transact = <T>(fn: (tx: InboxTransaction) => Promise<T>) =>
 		store.transaction(scope, fn);
 	const binding = (k: string) => hash(tenant, actor, k);
@@ -179,13 +190,13 @@ export function createActorInbox(options: InboxOptions) {
 			typeof encrypted === 'string' &&
 				encrypted.length &&
 				encrypted !== data &&
-				(await codec.open(binding(k), encrypted)) === data
+				(await codec.open(binding(k), encrypted)) === data,
 		);
 		await tx.put(k, encrypted);
 	}
 	async function get<T>(
 		tx: InboxTransaction,
-		k: string
+		k: string,
 	): Promise<T | undefined> {
 		const data = await tx.get(k);
 		if (data === undefined) return;
@@ -207,8 +218,8 @@ export function createActorInbox(options: InboxOptions) {
 				typeof m.from === 'string' &&
 				typeof m.subject === 'string' &&
 				Object.keys(m).every((k) =>
-					['to', 'from', 'subject', 'text', 'html'].includes(k)
-				)
+					['to', 'from', 'subject', 'text', 'html'].includes(k),
+				),
 		);
 		return {
 			...m,
@@ -220,7 +231,7 @@ export function createActorInbox(options: InboxOptions) {
 		kind: string,
 		values: { email: boolean; inApp: boolean },
 		expected: string | null,
-		adoption?: { since: number; review: string }
+		adoption?: { since: number; review: string },
 	) {
 		const { email, inApp } = values;
 		need(typeof email === 'boolean' && typeof inApp === 'boolean');
@@ -232,13 +243,13 @@ export function createActorInbox(options: InboxOptions) {
 					email,
 					inApp,
 					...review,
-				})) === true
+				})) === true,
 			);
 			need(
 				expected === null &&
 					Number.isSafeInteger(review.since) &&
 					review.since >= 0 &&
-					review.since <= now()
+					review.since <= now(),
 			);
 		}
 		return transact(async (tx) => {
@@ -261,6 +272,7 @@ export function createActorInbox(options: InboxOptions) {
 			{ id, kind, expires } = intent;
 		fields(id, kind, intent.source);
 		need(Number.isSafeInteger(expires) && expires > now());
+		need(await visible(intent));
 		const fingerprint = hash(intent, revision);
 		await guard('publish', id);
 		need((await verify(scope, structuredClone(intent))) === true);
@@ -287,13 +299,13 @@ export function createActorInbox(options: InboxOptions) {
 				need(
 					email &&
 						email.protection.tenant === tenant &&
-						intent.email.approval.purpose === kind
+						intent.email.approval.purpose === kind,
 				);
 				need(
 					(await email.preferences.prepare(
 						notificationRequest(row.account, 'email', message(row)),
-						structuredClone(intent.email.approval)
-					)) === true
+						structuredClone(intent.email.approval),
+					)) === true,
 				);
 				row.status = 'pending';
 			} else delete intent.email;
@@ -304,7 +316,7 @@ export function createActorInbox(options: InboxOptions) {
 				await put(
 					tx,
 					'history:' + String(row.created).padStart(16, '0') + ':' + hash(id),
-					id
+					id,
 				);
 			return row.status;
 		});
@@ -326,7 +338,7 @@ export function createActorInbox(options: InboxOptions) {
 	async function deliver(
 		id: string,
 		check: () => Promise<void>,
-		scheduled = false
+		scheduled = false,
 	) {
 		await guard('deliver', id);
 		await check();
@@ -336,7 +348,12 @@ export function createActorInbox(options: InboxOptions) {
 			need((r.intent.scheduled === true) === scheduled);
 			if (r.status !== 'pending') return r;
 			const p = await pref(tx, r.intent.kind);
-			if (!p?.email || p.revision !== r.revision || now() >= r.intent.expires) {
+			if (
+				!(await visible(r.intent)) ||
+				!p?.email ||
+				p.revision !== r.revision ||
+				now() >= r.intent.expires
+			) {
 				r.status = 'suppressed';
 				delete r.intent.email;
 			} else r.status = 'started';
@@ -350,10 +367,11 @@ export function createActorInbox(options: InboxOptions) {
 				row.account === email.protection.account &&
 				row.provider === email.adapter.name &&
 				row.cutover === email.protection.cutover &&
-				tenant === email.protection.tenant
+				tenant === email.protection.tenant,
 		);
 		const current = async (request: NotificationRequest) => {
 			if (
+				!(await visible(row.intent)) ||
 				(await email.preferences.verify(request)) !== true ||
 				(await verify(scope, structuredClone(row.intent))) !== true
 			)
@@ -389,13 +407,13 @@ export function createActorInbox(options: InboxOptions) {
 			email &&
 				row.account === email.protection.account &&
 				email.protection.tenant === tenant &&
-				row.cutover === email.protection.cutover
+				row.cutover === email.protection.cutover,
 		);
 		const result = await lookupEmailReceipt(
 			email.protection,
 			row.provider,
 			message(row),
-			() => permission(scope, 'reconcile', id)
+			() => permission(scope, 'reconcile', id),
 		);
 		need(result?.kind !== 'invalid');
 		return result ? finish(id, result.kind) : 'started';
@@ -414,6 +432,7 @@ export function createActorInbox(options: InboxOptions) {
 				if (
 					row.intent.expires > now() &&
 					row.intent.inApp &&
+					(await visible(row.intent)) &&
 					(await permission(scope, 'read', id)) === true
 				)
 					rows.push({
@@ -435,7 +454,11 @@ export function createActorInbox(options: InboxOptions) {
 		return transact(async (tx) => {
 			await guard('read', id);
 			const row = await load(tx, id);
-			need(row?.intent.inApp && row.intent.expires > now());
+			need(
+				row?.intent.inApp &&
+					row.intent.expires > now() &&
+					(await visible(row.intent)),
+			);
 			row.readAt ??= now();
 			await put(tx, key(id), row);
 			return row.readAt;
@@ -473,7 +496,10 @@ export function createActorInbox(options: InboxOptions) {
 			expires: number;
 			review: string;
 		},
-		verifyHistory: (scope: InboxOwner, record: typeof value) => Promise<boolean>
+		verifyHistory: (
+			scope: InboxOwner,
+			record: typeof value,
+		) => Promise<boolean>,
 	) {
 		const v = structuredClone(value);
 		fields(v.id, v.kind, v.source, v.review);
@@ -484,7 +510,7 @@ export function createActorInbox(options: InboxOptions) {
 				v.created >= 0 &&
 				v.created <= now() &&
 				Number.isSafeInteger(v.expires) &&
-				v.expires > now()
+				v.expires > now(),
 		);
 		await guard('adopt', v.id);
 		need((await verifyHistory(scope, structuredClone(v))) === true);
@@ -511,7 +537,7 @@ export function createActorInbox(options: InboxOptions) {
 			await put(
 				tx,
 				'history:' + String(v.created).padStart(16, '0') + ':' + hash(v.id),
-				v.id
+				v.id,
 			);
 		});
 	}

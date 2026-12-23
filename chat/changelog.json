@@ -5,6 +5,28 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Stop old jobs. Review the account binding, rebuild into fresh storage and register createManagedChatPack. Legacy APIs require explicit synthetic fixtures."
+					},
+					"summary": "Require scoped Chat history with independent commit revisions, reviewed recovery, room permissions and managed schedules.",
+					"symbols": [
+						"createChatPack",
+						"refreshChatHistory",
+						"ingestChatPage",
+						"createSQLiteChatHistoryStore",
+						"createManagedChat",
+						"createManagedChatPack"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

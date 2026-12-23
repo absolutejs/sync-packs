@@ -9,9 +9,10 @@ for the API rationale.
 | Pack         | Package                            | What it ships                                                      | Status     |
 | ------------ | ---------------------------------- | ------------------------------------------------------------------ | ---------- |
 | `presence/`  | `@absolutejs/sync-pack-presence`   | Per-channel live presence (heartbeat + scoped reads + TTL cleanup) | ✅ 0.1.1    |
-| `comments/`  | `@absolutejs/sync-pack-comments`   | Threaded comments on host-side resources (ACL injection + CRDT)    | ✅ 0.1.0    |
+| `comments/` | `@absolutejs/sync-pack-comments` | Revisioned threads and managed alerts | 0.9.0 |
+| `chat/` | `@absolutejs/sync-pack-chat` | Managed SQLite and PostgreSQL history | 0.3.0 |
 | `digest/` | `@absolutejs/sync-pack-digest` | Managed Queue and Dispatch digests | 0.5.0 |
-| `notifications/` | `@absolutejs/sync-pack-notifications` | Protected actor inbox | 0.7.0 |
+| `notifications/` | `@absolutejs/sync-pack-notifications` | Protected actor inbox | 0.7.1 |
 | `favorites/` | `@absolutejs/sync-pack-favorites`  | Per-actor saved resources (toggle + optional join to host resources) | ✅ 0.1.0    |
 | `counters/`  | `@absolutejs/sync-pack-counters`   | Read-set-tracked live counters via `defineReactiveQuery`           | ✅ 0.1.0    |
 | `mentions/` | `@absolutejs/sync-pack-mentions` | Verified mentions with atomic notification intents | 0.5.0 |

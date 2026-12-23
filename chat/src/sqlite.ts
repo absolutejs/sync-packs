@@ -3,7 +3,11 @@ import type { ChatAccount, ChatChange, ChatMessage } from "@absolutejs/chat";
 import type { ChatHistoryStore } from "./index.js";
 
 /** Run schema installation once; share this database with the Sync SQLite change source. */
-export function createSQLiteChatHistoryStore(db: Database): ChatHistoryStore {
+export function createSQLiteChatHistoryStore(
+  db: Database,
+  options: { synthetic: true },
+): ChatHistoryStore {
+  if (options?.synthetic !== true) throw Error("Offline fixture only");
   db.exec(`
     CREATE TABLE IF NOT EXISTS chat_messages (
       provider TEXT NOT NULL, connection_id TEXT NOT NULL, conversation_id TEXT NOT NULL, message_id TEXT NOT NULL,
@@ -107,13 +111,15 @@ export function createSQLiteChatHistoryStore(db: Database): ChatHistoryStore {
         room === undefined
           ? all.all(provider, connectionId)
           : one.all(provider, connectionId, room);
-      return rows.map((r): ChatMessage => ({
-        id: r.message_id,
-        conversationId: r.conversation_id,
-        sentAt: new Date(r.sent_at),
-        senderId: r.sender_id ?? undefined,
-        text: r.body ?? undefined,
-      }));
+      return rows.map(
+        (r): ChatMessage => ({
+          id: r.message_id,
+          conversationId: r.conversation_id,
+          sentAt: new Date(r.sent_at),
+          senderId: r.sender_id ?? undefined,
+          text: r.body ?? undefined,
+        }),
+      );
     },
     listConversationIds: async ({ provider, connectionId }) =>
       rooms.all(provider, connectionId).map((r) => r.conversation_id),

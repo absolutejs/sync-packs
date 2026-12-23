@@ -104,8 +104,9 @@ export function validateCommentDraft(value: unknown): Required<CommentDraft> {
 /** Append-only, persistent collaboration stream. Async ACLs are checked before
  * receipt replay and again at the writer boundary. Actor and time are trusted. */
 export function createPersistentCommentsPack<Ctx, Tx = unknown>(
-  config: PersistentCommentsConfig<Ctx, Tx>,
+  config: PersistentCommentsConfig<Ctx, Tx> & { synthetic: true },
 ): SyncPack {
+  if (config?.synthetic !== true) throw Error("Offline fixture only");
   const { table } = config;
   // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
   const store = watchSyncStore("store", "comments.persistent", config.store);

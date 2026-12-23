@@ -5,6 +5,27 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Stop old writers. Review and adopt threads into protected storage, then register createManagedComments().pack. Restrict legacy factories to explicit synthetic fixtures."
+					},
+					"summary": "Require scoped revision checks, durable mention intents and protected comment threads with optional sequence editing, search and author joins.",
+					"symbols": [
+						"createCommentsPack",
+						"createPersistentCommentsPack",
+						"createInMemoryCommentsStore",
+						"createManagedComments",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.9.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

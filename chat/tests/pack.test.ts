@@ -5,7 +5,7 @@ import { createSQLiteChatHistoryStore } from "../src/sqlite";
 test("a failed page rolls back its rows; stale workers and other accounts are isolated", async () => {
   const db = new Database(":memory:");
   try {
-    const store = createSQLiteChatHistoryStore(db);
+    const store = createSQLiteChatHistoryStore(db, { synthetic: true });
     const account = { provider: "matrix", connectionId: "a" };
     const m = {
       id: "1",
@@ -43,6 +43,7 @@ test("a failed page rolls back its rows; stale workers and other accounts are is
       await store.listMessages({ ...account, connectionId: "other" }),
     ).toEqual([]);
     const pack = createChatPack({
+      synthetic: true,
       store,
       resolveAccount: async (id, ctx: { user: string }) =>
         id === "a" && ctx.user === "owner" ? account : null,
@@ -68,12 +69,13 @@ test("a failed page rolls back its rows; stale workers and other accounts are is
 
 test("snapshot recovery commits once and feeds only persisted changes to subscribers", async () => {
   const { createSyncEngine } = await import("@absolutejs/sync/engine");
-  const { sqliteChangelogSchema, parseOutboxRow } =
-    await import("@absolutejs/sync/sqlite");
+  const { sqliteChangelogSchema, parseOutboxRow } = await import(
+    "@absolutejs/sync/sqlite"
+  );
   const { refreshChatHistory } = await import("../src");
   const db = new Database(":memory:");
   try {
-    const store = createSQLiteChatHistoryStore(db);
+    const store = createSQLiteChatHistoryStore(db, { synthetic: true });
     db.exec(
       sqliteChangelogSchema({
         tables: {
@@ -111,6 +113,7 @@ test("snapshot recovery commits once and feeds only persisted changes to subscri
       }),
     };
     const pack = createChatPack({
+      synthetic: true,
       store,
       resolveAccount: async (id, ctx: { user: string }) =>
         id === account.connectionId && ctx.user === "owner" ? account : null,
@@ -125,15 +128,18 @@ test("snapshot recovery commits once and feeds only persisted changes to subscri
       onDiff: (diff) => updates.push(diff),
     });
     try {
-      await expect(refreshChatHistory(adapter, store, 1)).rejects.toThrow(
-        "budget",
-      );
+      await expect(
+        refreshChatHistory(adapter, store, 1, { synthetic: true }),
+      ).rejects.toThrow("budget");
       expect(await store.listMessages(account)).toEqual([]);
-      expect(await refreshChatHistory(adapter, store, 2)).toBe("applied");
+      expect(
+        await refreshChatHistory(adapter, store, 2, { synthetic: true }),
+      ).toBe("applied");
       const rows = db
-        .query<{ seq: number; tbl: string; op: string; payload: string }, []>(
-          "select * from absolute_sync_changelog order by seq",
-        )
+        .query<
+          { seq: number; tbl: string; op: string; payload: string },
+          []
+        >("select * from absolute_sync_changelog order by seq")
         .all();
       expect(rows.length).toBe(1);
       for (const row of rows) {

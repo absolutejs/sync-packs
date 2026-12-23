@@ -15,7 +15,7 @@ export const manifest = defineManifest<CommentsPackConfig, SyncPack>()({
     accent: "#f59e0b",
     category: "sync",
     description:
-      "Threaded comments pack for `@absolutejs/sync` — one `engine.registerPack(createCommentsPack(...))` adds per-resource comment threads with author/moderator delete gates, the host’s own ACL injected via `canReadResource`, optional emoji reactions, optional live full-text search over bodies, an optional author-join collection, and optional CRDT comment bodies (concurrent edits merge instead of clobbering).",
+      "Use createManagedComments for live revision-checked threads and alerts. Offline fixture pack for `@absolutejs/sync` — one `engine.registerPack(createCommentsPack(...))` adds per-resource comment threads with author/moderator delete gates, the host’s own ACL injected via `canReadResource`, optional emoji reactions, optional live full-text search over bodies, an optional author-join collection, and optional CRDT comment bodies (concurrent edits merge instead of clobbering).",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/comments",
     name: "@absolutejs/sync-pack-comments",
     tagline: "Let people comment on anything — threads, live.",
@@ -125,7 +125,7 @@ export const manifest = defineManifest<CommentsPackConfig, SyncPack>()({
       id: "default",
       server: {
         code: [
-          "engine.registerPack(createCommentsPack({",
+          "engine.registerPack(createCommentsPack({ synthetic:true,",
           "\tbodyCrdt: ${slot.bodyCrdt},",
           "\t// TODO: your ACL — who can read comments on this resource?",
           "\tcanReadResource: (resourceId, ctx) => true,",
@@ -142,7 +142,7 @@ export const manifest = defineManifest<CommentsPackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register threaded comments on the sync engine",
+      title: "Offline Comments fixture",
     },
   ],
 });

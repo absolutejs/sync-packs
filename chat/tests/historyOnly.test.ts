@@ -6,7 +6,7 @@ import { createSQLiteChatHistoryStore } from "../src/sqlite";
 test("history-only refreshes commit edits and removals after a complete scan", async () => {
   const db = new Database(":memory:");
   try {
-    const store = createSQLiteChatHistoryStore(db);
+    const store = createSQLiteChatHistoryStore(db, { synthetic: true });
     let text = "first";
     const chat: ChatAdapter = {
       account: { provider: "slack", connectionId: "binding" },
@@ -21,16 +21,18 @@ test("history-only refreshes commit edits and removals after a complete scan", a
         nextCursor: null,
       }),
     };
-    await refreshChatHistory(chat, store, 2);
+    await refreshChatHistory(chat, store, 2, { synthetic: true });
     const before = await store.getCheckpoint(chat.account);
     text = "edited";
-    await expect(refreshChatHistory(chat, store, 1)).rejects.toThrow("budget");
+    await expect(
+      refreshChatHistory(chat, store, 1, { synthetic: true }),
+    ).rejects.toThrow("budget");
     expect((await store.listMessages(chat.account))[0]?.text).toBe("first");
-    await refreshChatHistory(chat, store, 2);
+    await refreshChatHistory(chat, store, 2, { synthetic: true });
     expect((await store.listMessages(chat.account))[0]?.text).toBe("edited");
     expect(await store.getCheckpoint(chat.account)).not.toBe(before);
     text = "";
-    await refreshChatHistory(chat, store, 2);
+    await refreshChatHistory(chat, store, 2, { synthetic: true });
     expect(await store.listMessages(chat.account)).toEqual([]);
   } finally {
     db.close();

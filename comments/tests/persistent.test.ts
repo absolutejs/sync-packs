@@ -12,6 +12,7 @@ test("async ACL, actor stamping, private resources and transaction-aware append-
   const engine = createSyncEngine({ transaction: async (run) => run(tx) });
   engine.registerPack(
     createPersistentCommentsPack<{ user: string }, typeof tx>({
+      synthetic: true,
       table: "persistent_comments",
       dependencies: ["memberships"],
       getActorId: async (ctx) => ctx.user,

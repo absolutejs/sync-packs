@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-notifications",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Tenant-scoped notification history and protected Dispatch delivery",
   "repository": {
     "type": "git",

@@ -1,28 +1,4 @@
-/**
- * `@absolutejs/sync-pack-comments` — threaded comments on host-side resources
- * as a sync pack.
- *
- * Owns a single `comments` table. Per-resource read access is gated through
- * host-injected `canReadResource(resourceId, ctx)`. Edits are author-only;
- * deletes are author or moderator. Optional `bodyCrdt` config wires the
- * body field through `registerCrdt` for conflict-free editing. Optional
- * `joinUsers` config registers a `comments-with-author` join collection
- * that pairs each comment with the host's user row.
- *
- * @example
- * ```ts
- * import { createSyncEngine } from '@absolutejs/sync/engine';
- * import { createCommentsPack } from '@absolutejs/sync-pack-comments';
- *
- * const engine = createSyncEngine();
- * engine.registerPack(createCommentsPack({
- *   getActorId: (ctx) => ctx.session.userId,
- *   canReadResource: (resourceId, ctx) =>
- *     hostAcl.canRead(resourceId, ctx.session.userId),
- *   maxDepth: 8,
- * }));
- * ```
- */
+/** Offline fixture implementation. Use createManagedComments for live threads. */
 
 import {
 	createTextIndex,
@@ -68,7 +44,8 @@ export type CommentsStore = {
 };
 
 /** Default in-memory store. Each pack instance creates its own. */
-export const createInMemoryCommentsStore = (): CommentsStore => {
+export const createInMemoryCommentsStore = (options:{synthetic:true}): CommentsStore => {
+ if(options?.synthetic!==true) throw Error("Offline fixture only")
 	const rows = new Map<string, CommentRow>();
 	return {
 		getById: (id) => rows.get(id),
@@ -304,9 +281,10 @@ export const createCommentsPack = <
 	Ctx = CollectionContext,
 	AuthorRow = unknown
 >(
-	config: CommentsPackConfig<Ctx, AuthorRow>
+	config: CommentsPackConfig<Ctx, AuthorRow> & {synthetic:true}
 ): SyncPack => {
-	const prefix = config.prefix ?? '';
+	if(config?.synthetic!==true)throw Error("Use createManagedComments for live work")
+ const prefix = config.prefix ?? '';
 	const table = `${prefix}comments`;
 	const collectionName = table;
 	const createMutationName = `${prefix}comments:create`;
@@ -317,7 +295,7 @@ export const createCommentsPack = <
 	const store = watchSyncStore(
 		'store',
 		'comments',
-		config.store ?? createInMemoryCommentsStore()
+		config.store ?? createInMemoryCommentsStore({synthetic:true})
 	);
 	const now = config.now ?? Date.now;
 	const newId =
@@ -528,7 +506,7 @@ export const createCommentsPack = <
 							`comments:edit on missing comment "${args.commentId}"`
 						);
 					}
-					if (existing.authorId !== actorId) {
+					if (canReadResource(existing.resourceId,ctx)!==true || existing.authorId !== actorId) {
 						throw new UnauthorizedError(
 							`comments:edit on "${args.commentId}" (not author)`
 						);
@@ -558,7 +536,8 @@ export const createCommentsPack = <
 							`comments:delete on "${args.commentId}" (not author, not moderator)`
 						);
 					}
-					await actions.delete(table, { id: args.commentId });
+					if(canReadResource(existing.resourceId,ctx)!==true)throw new UnauthorizedError("delete")
+ await actions.delete(table, { id: args.commentId });
 				}
 			})
 		]
@@ -830,3 +809,4 @@ export const createCommentsPack = <
 };
 
 export * from './persistent';
+export * from "./managed";

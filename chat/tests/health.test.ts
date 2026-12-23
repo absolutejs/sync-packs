@@ -15,7 +15,7 @@ const seen = (series: "source" | "store") =>
 test("a history refresh records the store and the provider's reads", async () => {
   const db = new Database(":memory:");
   try {
-    const store = createSQLiteChatHistoryStore(db);
+    const store = createSQLiteChatHistoryStore(db, { synthetic: true });
     let refused = false;
     const chat: ChatAdapter = {
       account: { provider: "slack", connectionId: "binding" },
@@ -26,9 +26,11 @@ test("a history refresh records the store and the provider's reads", async () =>
       },
       listMessages: async () => ({ items: [], nextCursor: null }),
     };
-    await refreshChatHistory(chat, store, 2);
+    await refreshChatHistory(chat, store, 2, { synthetic: true });
     refused = true;
-    await expect(refreshChatHistory(chat, store, 2)).rejects.toThrow();
+    await expect(
+      refreshChatHistory(chat, store, 2, { synthetic: true }),
+    ).rejects.toThrow();
     expect(seen("store")).toEqual(
       expect.arrayContaining([
         "chat.getCheckpoint:ok",

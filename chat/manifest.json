@@ -4,7 +4,7 @@
     "name": "@absolutejs/sync-pack-chat",
     "category": "sync",
     "tagline": "Ingest incremental chat history into account-scoped collections",
-    "description": "Account-scoped live chat history collections and transactional incremental ingestion.",
+    "description": "Use createManagedChat with sqliteChatStore or postgresChatStore and createManagedChatPack for live, tenant-bound history. Legacy readers require offline fixtures.",
     "docsUrl": "https://github.com/absolutejs/sync-packs/tree/main/chat"
   },
   "discovery": {
@@ -30,7 +30,7 @@
       },
       {
         "name": "@absolutejs/sync",
-        "range": ">=3.0.0 <5"
+        "range": ">=4.4.2 <5"
       }
     ]
   }

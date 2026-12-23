@@ -1,6 +1,6 @@
 {
 	"name": "@absolutejs/sync-pack-comments",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"description": "Threaded comments pack for @absolutejs/sync — per-resource ACL-scoped, author/moderator gates, optional CRDT bodies",
 	"repository": {
 		"type": "git",
@@ -30,7 +30,7 @@
 	],
 	"scripts": {
 		"check:package": "bun run typecheck && bun run test && bun run build && absolute-changelog check",
-		"build": "rm -rf dist && bun build src/index.ts src/manifest.ts --outdir dist --sourcemap --target=bun --external @absolutejs/sync --external '@absolutejs/sync/*' && tsc --project tsconfig.build.json && absolute-manifest emit",
+		"build": "rm -rf dist && bun build src/index.ts src/manifest.ts --outdir dist --sourcemap --target=bun --external @absolutejs/sync-pack-mentions --external @absolutejs/sync-pack-notifications --external @absolutejs/sync --external '@absolutejs/sync/*' && tsc --project tsconfig.build.json && absolute-manifest emit",
 		"test": "bun test",
 		"typecheck": "tsc --noEmit",
 		"format": "prettier --write \"./**/*.{ts,json,md}\"",
@@ -98,6 +98,8 @@
 	},
 	"dependencies": {
 		"@absolutejs/manifest": "^0.10.0",
-		"typebox": "^1.4.8"
+		"typebox": "^1.4.8",
+		"@absolutejs/sync-pack-mentions": "workspace:^",
+		"@absolutejs/sync-pack-notifications": "workspace:^"
 	}
 }

@@ -36,8 +36,9 @@ export interface ChatPackOptions<Ctx> {
 }
 
 export function createChatPack<Ctx = CollectionContext>(
-  options: ChatPackOptions<Ctx>,
+  options: ChatPackOptions<Ctx> & { synthetic: true },
 ) {
+  fixture(options);
   const { resolveAccount } = options;
   // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
   const store = watchSyncStore("store", "chat", options.store);
@@ -45,7 +46,7 @@ export function createChatPack<Ctx = CollectionContext>(
   const table = "chat_messages";
   return defineSyncPack({
     name: "@absolutejs/sync-pack-chat",
-    version: "0.1.0",
+    version: "0.3.0",
     ownsTables: [table, "chat_checkpoints"],
     collections: [
       defineCollection<{ id: string }, Pick<Params, "connectionId">, Ctx>({
@@ -86,14 +87,27 @@ export function createChatPack<Ctx = CollectionContext>(
 }
 
 /** Commit one provider page. Expiry is returned for explicit recovery. */
-export { syncChatPage as ingestChatPage };
+type Fixture = { synthetic: true };
+function fixture(f: Fixture) {
+  if (f?.synthetic !== true) throw Error("Offline fixture only");
+}
+export function ingestChatPage(
+  adapter: ChatAdapter,
+  store: ChatHistoryStore,
+  options: Fixture,
+) {
+  fixture(options);
+  return syncChatPage(adapter, store);
+}
 
 /** Rebuild visible history after first link or expiry. No rows are replaced until the full read succeeds. */
 export async function refreshChatHistory(
   adapter: ChatAdapter,
   store: ChatHistoryStore,
   maxPages: number,
+  options: Fixture,
 ) {
+  fixture(options);
   if (!Number.isSafeInteger(maxPages) || maxPages < 1)
     throw new Error("Expected a positive history page budget");
   // Recorded in @absolutejs/sync/health: the history store under
@@ -143,3 +157,4 @@ export async function refreshChatHistory(
     ? "applied"
     : "conflict";
 }
+export * from "./managed.js";
