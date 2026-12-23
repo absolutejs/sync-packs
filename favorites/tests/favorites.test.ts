@@ -15,6 +15,7 @@ describe('createFavoritesPack', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
 			createFavoritesPack<Ctx>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000
 			})
@@ -26,7 +27,10 @@ describe('createFavoritesPack', () => {
 			{ userId: 'alice' }
 		);
 
-		const aliceView = await engine.subscribe<FavoriteRow, { resourceKind?: string }>({
+		const aliceView = await engine.subscribe<
+			FavoriteRow,
+			{ resourceKind?: string }
+		>({
 			collection: 'favorites',
 			ctx: { userId: 'alice' },
 			onDiff: () => {},
@@ -35,12 +39,15 @@ describe('createFavoritesPack', () => {
 		expect(aliceView.initial.length).toBe(1);
 		expect(aliceView.initial[0]).toMatchObject({
 			actorId: 'alice',
-			id: 'alice:doc:doc-1',
+			id: JSON.stringify(['alice', 'doc', 'doc-1']),
 			resourceId: 'doc-1',
 			resourceKind: 'doc'
 		});
 
-		const bobView = await engine.subscribe<FavoriteRow, { resourceKind?: string }>({
+		const bobView = await engine.subscribe<
+			FavoriteRow,
+			{ resourceKind?: string }
+		>({
 			collection: 'favorites',
 			ctx: { userId: 'bob' },
 			onDiff: () => {},
@@ -51,9 +58,10 @@ describe('createFavoritesPack', () => {
 
 	test('favorite is idempotent (deterministic row id)', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryFavoritesStore();
+		const store = createInMemoryFavoritesStore({ synthetic: true });
 		engine.registerPack(
 			createFavoritesPack<Ctx>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				store
 			})
@@ -74,7 +82,10 @@ describe('createFavoritesPack', () => {
 	test('unfavorite removes the row; later favorite re-adds', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createFavoritesPack<Ctx>({ getActorId: (ctx) => ctx.userId })
+			createFavoritesPack<Ctx>({
+				synthetic: true,
+				getActorId: (ctx) => ctx.userId
+			})
 		);
 		await engine.runMutation(
 			'favorites:favorite',
@@ -86,19 +97,24 @@ describe('createFavoritesPack', () => {
 			{ resourceId: 'doc-1', resourceKind: 'doc' },
 			{ userId: 'alice' }
 		);
-		const view = await engine.subscribe<FavoriteRow, { resourceKind?: string }>({
-			collection: 'favorites',
-			ctx: { userId: 'alice' },
-			onDiff: () => {},
-			params: { resourceKind: undefined }
-		});
+		const view = await engine.subscribe<FavoriteRow, { resourceKind?: string }>(
+			{
+				collection: 'favorites',
+				ctx: { userId: 'alice' },
+				onDiff: () => {},
+				params: { resourceKind: undefined }
+			}
+		);
 		expect(view.initial.length).toBe(0);
 	});
 
 	test('toggle inserts on first call, deletes on second', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createFavoritesPack<Ctx>({ getActorId: (ctx) => ctx.userId })
+			createFavoritesPack<Ctx>({
+				synthetic: true,
+				getActorId: (ctx) => ctx.userId
+			})
 		);
 		const first = (await engine.runMutation(
 			'favorites:toggle',
@@ -118,7 +134,10 @@ describe('createFavoritesPack', () => {
 	test('subscription with resourceKind param filters by kind', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createFavoritesPack<Ctx>({ getActorId: (ctx) => ctx.userId })
+			createFavoritesPack<Ctx>({
+				synthetic: true,
+				getActorId: (ctx) => ctx.userId
+			})
 		);
 		await engine.runMutation(
 			'favorites:favorite',
@@ -130,19 +149,24 @@ describe('createFavoritesPack', () => {
 			{ resourceId: '1', resourceKind: 'task' },
 			{ userId: 'alice' }
 		);
-		const docs = await engine.subscribe<FavoriteRow, { resourceKind?: string }>({
-			collection: 'favorites',
-			ctx: { userId: 'alice' },
-			onDiff: () => {},
-			params: { resourceKind: 'doc' }
-		});
+		const docs = await engine.subscribe<FavoriteRow, { resourceKind?: string }>(
+			{
+				collection: 'favorites',
+				ctx: { userId: 'alice' },
+				onDiff: () => {},
+				params: { resourceKind: 'doc' }
+			}
+		);
 		expect(docs.initial.map((row) => row.resourceId)).toEqual(['a']);
 	});
 
 	test('writes without an actor id throw', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createFavoritesPack<Ctx>({ getActorId: (ctx) => ctx.userId })
+			createFavoritesPack<Ctx>({
+				synthetic: true,
+				getActorId: (ctx) => ctx.userId
+			})
 		);
 		const error = await expectRejection(() =>
 			engine.runMutation(
@@ -163,6 +187,7 @@ describe('createFavoritesPack', () => {
 		engine.registerReader('docs', { all: () => docs });
 		engine.registerPack(
 			createFavoritesPack<Ctx, DocRow>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				joinResources: {
 					hydrate: () => docs,
@@ -181,15 +206,16 @@ describe('createFavoritesPack', () => {
 			{ userId: 'alice' }
 		);
 
-		const view = await engine.subscribe<FavoriteRow & { resource: DocRow }, { resourceKind?: string }>({
+		const view = await engine.subscribe<
+			FavoriteRow & { resource: DocRow },
+			{ resourceKind?: string }
+		>({
 			collection: 'favorites-with-resource',
 			ctx: { userId: 'alice' },
 			onDiff: () => {},
 			params: { resourceKind: undefined }
 		});
-		const titles = view.initial
-			.map((row) => row.resource.title)
-			.sort();
+		const titles = view.initial.map((row) => row.resource.title).sort();
 		expect(titles).toEqual(['Postmortem', 'Roadmap']);
 
 		// readsTables reports the dep.
@@ -199,7 +225,7 @@ describe('createFavoritesPack', () => {
 	test('prefix produces distinct names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createFavoritesPack<Ctx>({ prefix: 'team_' })
+			createFavoritesPack<Ctx>({ synthetic: true, prefix: 'team_' })
 		);
 		const inspection = engine.inspect();
 		expect(inspection.packs[0]?.ownsTables).toEqual(['team_favorites']);
@@ -216,7 +242,7 @@ describe('createFavoritesPack', () => {
 
 	test('engine.inspect() surfaces the pack', () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createFavoritesPack<Ctx>());
+		engine.registerPack(createFavoritesPack<Ctx>({ synthetic: true }));
 		expect(engine.inspect().packs).toEqual([
 			{
 				name: '@absolutejs/sync-pack-favorites',
@@ -232,6 +258,7 @@ describe('createFavoritesPack', () => {
 		let clock = 1_000;
 		engine.registerPack(
 			createFavoritesPack<Ctx>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => clock
 			})
@@ -276,6 +303,7 @@ describe('createFavoritesPack', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
 			createFavoritesPack<Ctx>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 5_000
 			})
@@ -293,7 +321,10 @@ describe('createFavoritesPack', () => {
 		);
 
 		// Bob pinning the same resource creates HIS own row, not Alice's.
-		const bobView = await engine.subscribe<FavoriteRow, { resourceKind?: string }>({
+		const bobView = await engine.subscribe<
+			FavoriteRow,
+			{ resourceKind?: string }
+		>({
 			collection: 'favorites',
 			ctx: { userId: 'bob' },
 			onDiff: () => {},

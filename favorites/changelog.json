@@ -5,6 +5,26 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Stop old writers. Require reviewed adoption using verified resource fields, and migrate toggles to explicit saved and pinned state with current binding and revision. Legacy factories require synthetic mode."
+					},
+					"summary": "Protect scoped favorites and exact joins with transactional request receipts.",
+					"symbols": [
+						"createFavoritesPack",
+						"createInMemoryFavoritesStore",
+						"createManagedFavorites",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.6.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Share the existing PostgreSQL transaction store with scoped Sync packs while preserving inbox bindings."
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.7.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Recheck managed comment visibility for inbox history, read markers and email delivery.",
 					"symbols": [
 						"createActorInbox",

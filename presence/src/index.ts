@@ -41,7 +41,7 @@ import { watchSyncStore } from '@absolutejs/sync/health';
 /** Per-actor presence row stored in the pack's owned table. */
 export type PresenceRow<State = unknown> = {
 	/**
-	 * Row identity — derived from `${channel}:${actorId}`. One row per
+	 * Row identity — derived from `JSON.stringify([scope, channel, actorId])`. One row per
 	 * (channel, actor). Heartbeats upsert; leave deletes.
 	 */
 	id: string;
@@ -76,9 +76,11 @@ export type PresenceStore<State = unknown> = {
  * two pack instances don't share state). Sized to keep one Map per
  * pack — presence sets are usually small (channels × actors).
  */
-export const createInMemoryPresenceStore = <State = unknown>(): PresenceStore<
-	State
-> => {
+export const createInMemoryPresenceStore = <State = unknown>(options: {
+	synthetic: true;
+}): PresenceStore<State> => {
+	if (options?.synthetic !== true)
+		throw Error('Explicit offline fixture required');
 	const rows = new Map<string, PresenceRow<State>>();
 	return {
 		reader: {
@@ -91,9 +93,7 @@ export const createInMemoryPresenceStore = <State = unknown>(): PresenceStore<
 			},
 			update: (data) => {
 				const prior = rows.get(data.id);
-				const merged = { ...(prior ?? {}), ...data } as PresenceRow<
-					State
-				>;
+				const merged = { ...(prior ?? {}), ...data } as PresenceRow<State>;
 				rows.set(data.id, merged);
 				return merged;
 			},
@@ -101,8 +101,7 @@ export const createInMemoryPresenceStore = <State = unknown>(): PresenceStore<
 				rows.delete((row as { id: string }).id);
 			}
 		},
-		expired: (now) =>
-			[...rows.values()].filter((row) => row.expiresAt <= now)
+		expired: (now) => [...rows.values()].filter((row) => row.expiresAt <= now)
 	};
 };
 
@@ -219,34 +218,33 @@ const resolveScope = (
  * supplied), so two presence packs on the same engine — with different
  * prefixes — don't share state.
  */
-export const createPresencePack = <
-	Ctx = CollectionContext,
-	State = unknown
->(
-	config: PresencePackConfig<Ctx, State> = {}
+export const createPresencePack = <Ctx = CollectionContext, State = unknown>(
+	config: PresencePackConfig<Ctx, State> & { synthetic: true }
 ): SyncPack => {
+	if (config?.synthetic !== true)
+		throw Error('Use the managed pack for live work');
+
 	const prefix = config.prefix ?? '';
 	const table = `${prefix}presence`;
 	const collectionName = table;
 	const heartbeatMutationName = `${prefix}presence:heartbeat`;
 	const leaveMutationName = `${prefix}presence:leave`;
 	const cleanupScheduleName = `${prefix}presence:cleanup`;
-	const ttlMs =
-		(config.heartbeatTtlSec ?? DEFAULT_HEARTBEAT_TTL_SEC) * 1000;
-	const typingTtlMs =
-		(config.typingTtlSec ?? DEFAULT_TYPING_TTL_SEC) * 1000;
+	const ttlMs = (config.heartbeatTtlSec ?? DEFAULT_HEARTBEAT_TTL_SEC) * 1000;
+	const typingTtlMs = (config.typingTtlSec ?? DEFAULT_TYPING_TTL_SEC) * 1000;
 	const cleanupCron = config.cleanupCron ?? DEFAULT_CLEANUP_CRON;
 	// Recorded for `sync_pack_stores` in @absolutejs/sync/health.
 	const store = watchSyncStore(
 		'store',
 		'presence',
 		(config.store ??
-			createInMemoryPresenceStore<State>()) as PresenceStore<State>
+			createInMemoryPresenceStore<State>({
+				synthetic: true
+			})) as PresenceStore<State>
 	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
-		((ctx: CollectionContext) =>
-			(ctx as { userId?: string }).userId)) as (
+		((ctx: CollectionContext) => (ctx as { userId?: string }).userId)) as (
 		ctx: CollectionContext
 	) => string | undefined;
 	const scope = config.scope as PresencePackConfig['scope'];
@@ -313,15 +311,12 @@ export const createPresencePack = <
 					// no actorId to compare against, so we look it up from
 					// the store. (Cheap: presence sets are small.)
 					if ((row as { actorId?: string }).actorId !== undefined) {
-						return (
-							(row as { actorId: string }).actorId === callerId
-						);
+						return (row as { actorId: string }).actorId === callerId;
 					}
 					const id = (row as { id?: string }).id;
 					if (id === undefined) return false;
 					const existing = (
-						store.reader.all(ctx as CollectionContext) as
-							PresenceRow<State>[]
+						store.reader.all(ctx as CollectionContext) as PresenceRow<State>[]
 					).find((r) => r.id === id);
 					return existing?.actorId === callerId;
 				}
@@ -336,9 +331,7 @@ export const createPresencePack = <
 				hydrate: (params, ctx) => {
 					const callerScope = resolveScope(scope, ctx);
 					const t = now();
-					return (
-						store.reader.all(ctx) as PresenceRow<State>[]
-					).filter(
+					return (store.reader.all(ctx) as PresenceRow<State>[]).filter(
 						(row) =>
 							row.channel === params.channel &&
 							row.scope === callerScope &&
@@ -362,10 +355,7 @@ export const createPresencePack = <
 						scope !== undefined ||
 						getActorId(ctx as CollectionContext) !== undefined;
 					if (!identified) return false;
-					return channelAllowed(
-						params.channel,
-						ctx as CollectionContext
-					);
+					return channelAllowed(params.channel, ctx as CollectionContext);
 				}
 			})
 		],
@@ -384,7 +374,11 @@ export const createPresencePack = <
 					const callerScope = resolveScope(scope, ctx);
 					const t = now();
 					const row: PresenceRow<State> = {
-						id: `${args.channel}:${actorId}`,
+						id: JSON.stringify([
+							resolveScope(scope, ctx),
+							args.channel,
+							actorId
+						]),
 						channel: args.channel,
 						actorId,
 						scope: callerScope,
@@ -396,15 +390,12 @@ export const createPresencePack = <
 					// current store, so the writer's update path merges
 					// by id instead of throwing on a duplicate key.
 					const existing = (
-						store.reader.all(ctx as CollectionContext) as
-							PresenceRow<State>[]
+						store.reader.all(ctx as CollectionContext) as PresenceRow<State>[]
 					).some((r) => r.id === row.id);
 					if (existing) {
-						return (await actions.update(table, row)) as
-							PresenceRow<State>;
+						return (await actions.update(table, row)) as PresenceRow<State>;
 					}
-					return (await actions.insert(table, row)) as
-						PresenceRow<State>;
+					return (await actions.insert(table, row)) as PresenceRow<State>;
 				}
 			}),
 			defineMutation<{ channel: string }, CollectionContext, void>({
@@ -414,7 +405,11 @@ export const createPresencePack = <
 				handler: async (_args, ctx, actions) => {
 					const actorId = resolveActorId(getActorId, ctx);
 					await actions.delete(table, {
-						id: `${_args.channel}:${actorId}`
+						id: JSON.stringify([
+							resolveScope(scope, ctx),
+							_args.channel,
+							actorId
+						])
 					});
 				}
 			}),
@@ -432,10 +427,13 @@ export const createPresencePack = <
 					channelAllowed(args.channel, ctx as CollectionContext),
 				handler: async (args, ctx, actions) => {
 					const actorId = resolveActorId(getActorId, ctx);
-					const rowId = `${args.channel}:${actorId}`;
+					const rowId = JSON.stringify([
+						resolveScope(scope, ctx),
+						args.channel,
+						actorId
+					]);
 					const existing = (
-						store.reader.all(ctx as CollectionContext) as
-							PresenceRow<State>[]
+						store.reader.all(ctx as CollectionContext) as PresenceRow<State>[]
 					).find((r) => r.id === rowId);
 					if (existing === undefined) {
 						throw new Error(
@@ -451,8 +449,7 @@ export const createPresencePack = <
 							cursor: args.cursor
 						} as State
 					};
-					return (await actions.update(table, merged)) as
-						PresenceRow<State>;
+					return (await actions.update(table, merged)) as PresenceRow<State>;
 				}
 			}),
 			// 0.3 — presence:typing patches `state.typing` plus a
@@ -473,10 +470,13 @@ export const createPresencePack = <
 					channelAllowed(args.channel, ctx as CollectionContext),
 				handler: async (args, ctx, actions) => {
 					const actorId = resolveActorId(getActorId, ctx);
-					const rowId = `${args.channel}:${actorId}`;
+					const rowId = JSON.stringify([
+						resolveScope(scope, ctx),
+						args.channel,
+						actorId
+					]);
 					const existing = (
-						store.reader.all(ctx as CollectionContext) as
-							PresenceRow<State>[]
+						store.reader.all(ctx as CollectionContext) as PresenceRow<State>[]
 					).find((r) => r.id === rowId);
 					if (existing === undefined) {
 						throw new Error(
@@ -492,8 +492,7 @@ export const createPresencePack = <
 							typingExpiresAt: args.typing ? t + typingTtlMs : null
 						} as State
 					};
-					return (await actions.update(table, merged)) as
-						PresenceRow<State>;
+					return (await actions.update(table, merged)) as PresenceRow<State>;
 				}
 			})
 		],
@@ -520,3 +519,5 @@ export const createPresencePack = <
 		]
 	});
 };
+
+export * from './managed';

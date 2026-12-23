@@ -5,6 +5,26 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Discard old ephemeral rows and offline commands, and issue fresh sessions. Use createManagedPresence with live permission, expiry, binding and sequence. Old factories require synthetic mode."
+					},
+					"summary": "Scope presence to verified tenant, workspace, actor and connection with bounded leave fences.",
+					"symbols": [
+						"createPresencePack",
+						"createInMemoryPresenceStore",
+						"createManagedPresence",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.8.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

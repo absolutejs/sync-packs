@@ -14,7 +14,7 @@ export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
     accent: "#22c55e",
     category: "sync",
     description:
-      "Per-channel live presence pack for `@absolutejs/sync` — one `engine.registerPack(createPresencePack(...))` adds heartbeat-driven who’s-online, typing indicators, and cursor/state patches, with scoped reads, an optional per-channel ACL, and TTL cleanup on a schedule. Storage is in-memory by default and pluggable.",
+      "Use createManagedPresence for live tenant and workspace scoped state. Legacy factories are offline fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/presence",
     name: "@absolutejs/sync-pack-presence",
     tagline: "Show who’s online and typing, live, in any room.",
@@ -89,7 +89,7 @@ export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
         code: [
           "// getActorId defaults to (ctx) => ctx.userId; override it (and add",
           "// scope / canAccessChannel) when your socket context differs.",
-          "engine.registerPack(createPresencePack(${settings}));",
+          "engine.registerPack(createPresencePack({...${settings},synthetic:true}));",
         ].join("\n"),
         imports: [
           {
@@ -99,7 +99,7 @@ export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register live presence on the sync engine",
+      title: "Offline fixture only. Register live presence on the sync engine",
     },
   ],
 });

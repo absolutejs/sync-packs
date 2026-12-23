@@ -88,9 +88,10 @@
     },
     "favorites": {
       "name": "@absolutejs/sync-pack-favorites",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
+        "@absolutejs/sync-pack-utils": "workspace:^",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
@@ -126,10 +127,11 @@
     },
     "notifications": {
       "name": "@absolutejs/sync-pack-notifications",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "dependencies": {
         "@absolutejs/dispatch": "^0.14.1",
         "@absolutejs/manifest": "^0.10.0",
+        "@absolutejs/sync-pack-utils": "workspace:^",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
@@ -145,9 +147,10 @@
     },
     "presence": {
       "name": "@absolutejs/sync-pack-presence",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
+        "@absolutejs/sync-pack-utils": "workspace:^",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
@@ -163,12 +166,15 @@
     },
     "triage": {
       "name": "@absolutejs/sync-pack-triage",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
+        "@absolutejs/queue": "^0.16.2",
+        "@absolutejs/sync-pack-utils": "workspace:^",
         "typebox": "^1.4.8",
       },
       "devDependencies": {
+        "@absolutejs/agency": "0.9.2",
         "@absolutejs/changelog": "^0.10.0",
         "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
@@ -186,7 +192,7 @@
     },
     "utils": {
       "name": "@absolutejs/sync-pack-utils",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "dependencies": {
         "@absolutejs/manifest": "^0.10.0",
         "typebox": "^1.4.8",
@@ -195,12 +201,17 @@
         "@absolutejs/changelog": "^0.10.0",
         "@absolutejs/sync": "4.4.2",
         "@types/bun": "1.3.14",
+        "drizzle-orm": "1.0.0-rc.6",
         "prettier": "3.5.3",
         "typescript": "5.8.3",
       },
       "peerDependencies": {
         "@absolutejs/sync": ">=2.11.0 <5",
+        "drizzle-orm": ">=1.0.0-rc.6 <2",
       },
+      "optionalPeers": [
+        "drizzle-orm",
+      ],
     },
   },
   "packages": {

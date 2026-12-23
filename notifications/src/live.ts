@@ -10,30 +10,9 @@ import {
 	type NotificationPolicy,
 	type NotificationRequest,
 } from '@absolutejs/dispatch';
-export type InboxOwner = { tenant: string; actor: string };
-export type InboxTransaction = {
-	get(key: string): Promise<string | undefined>;
-	put(key: string, value: string): Promise<void>;
-	list(prefix: string, limit: number, before?: string): Promise<string[]>;
-};
-export type InboxStore = {
-	durable: true;
-	transaction<T>(
-		owner: InboxOwner,
-		work: (tx: InboxTransaction) => Promise<T>,
-	): Promise<T>;
-};
-type Runner = {
-	transaction<T>(
-		work: (tx: {
-			query(
-				q: string,
-				params: unknown[],
-			): Promise<{ rows: Record<string, unknown>[] }>;
-		}) => Promise<T>,
-	): Promise<T>;
-};
-export const INBOX_SCHEMA = `CREATE TABLE IF NOT EXISTS absolute_sync_alerts(owner_key text NOT NULL,k text NOT NULL,content text NOT NULL,PRIMARY KEY(owner_key,k))`;
+import type {ScopedOwner as InboxOwner,ScopedTransaction as InboxTransaction,ScopedStore as InboxStore} from '@absolutejs/sync-pack-utils'
+export type {InboxOwner,InboxTransaction,InboxStore}
+export {SCOPED_SCHEMA as INBOX_SCHEMA,postgresScopedStore as postgresInboxStore} from '@absolutejs/sync-pack-utils'
 function need(x: unknown): asserts x {
 	if (!x) throw Error('Notification denied, stale or awaiting review');
 }
@@ -47,45 +26,6 @@ function fields(...x: string[]) {
 }
 function hash(...x: unknown[]) {
 	return createHash('sha256').update(JSON.stringify(x)).digest('hex');
-}
-export function postgresInboxStore(runner: Runner): InboxStore {
-	return {
-		durable: true,
-		transaction: ({ tenant, actor }, work) => {
-			fields(tenant, actor);
-			const owner = hash(tenant, actor);
-			return runner.transaction(async (sql) => {
-				await sql.query(
-					'SELECT pg_advisory_xact_lock(hashtextextended($1,5264))',
-					[owner],
-				);
-				return work({
-					async get(k) {
-						return (
-							await sql.query(
-								'SELECT content FROM absolute_sync_alerts WHERE owner_key=$1 AND k=$2',
-								[owner, k],
-							)
-						).rows[0]?.content as string | undefined;
-					},
-					async put(k, v) {
-						await sql.query(
-							'INSERT INTO absolute_sync_alerts VALUES($1,$2,$3) ON CONFLICT(owner_key,k) DO UPDATE SET content=excluded.content',
-							[owner, k, v],
-						);
-					},
-					async list(prefix, limit, before) {
-						return (
-							await sql.query(
-								'SELECT k FROM absolute_sync_alerts WHERE owner_key=$1 AND starts_with(k,$2) AND ($3::text IS NULL OR k<$3) ORDER BY k DESC LIMIT $4',
-								[owner, prefix, before ?? null, limit],
-							)
-						).rows.map((x) => String(x.k));
-					},
-				});
-			});
-		},
-	};
 }
 type Approval = { evidence: string; purpose: string; essential: boolean };
 export type AlertIntent = {

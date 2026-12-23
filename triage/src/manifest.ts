@@ -14,7 +14,7 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
     accent: "#0ea5e9",
     category: "sync",
     description:
-      "Per-actor triage pack for `@absolutejs/sync` — one `engine.registerPack(createTriagePack(...))` adds unread/seen, snooze, dismiss, and mute over any host resource, with an owner-scoped live list. Dismiss sticks across new activity; snooze resurfaces as soon as the other side acts, so nothing important stays hidden behind a timer.",
+      "Use createManagedTriage for live tenant and workspace scoped state. Legacy factories are offline fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/triage",
     name: "@absolutejs/sync-pack-triage",
     tagline: "Give every queue an inbox people can actually clear.",
@@ -81,7 +81,7 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
         code: [
           "// getActorId defaults to reading ctx.userId. Pass a store to back",
           "// triage with your own database instead of the in-memory default.",
-          "engine.registerPack(createTriagePack(${settings}));",
+          "engine.registerPack(createTriagePack({...${settings},synthetic:true}));",
         ].join("\n"),
         imports: [
           {
@@ -91,7 +91,7 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register triage on the sync engine",
+      title: "Offline fixture only. Register triage on the sync engine",
     },
   ],
 });

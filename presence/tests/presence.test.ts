@@ -30,6 +30,7 @@ describe('createPresencePack', () => {
 		let clock = 1000;
 		engine.registerPack(
 			createPresencePack<Ctx>({
+				synthetic: true,
 				heartbeatTtlSec: 10,
 				now: () => clock
 			})
@@ -68,7 +69,9 @@ describe('createPresencePack', () => {
 
 	test('leave removes only the calling actor (not other actors in the channel)', async () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createPresencePack<Ctx>({ heartbeatTtlSec: 60 }));
+		engine.registerPack(
+			createPresencePack<Ctx>({ synthetic: true, heartbeatTtlSec: 60 })
+		);
 
 		await engine.runMutation(
 			'presence:heartbeat',
@@ -101,10 +104,11 @@ describe('createPresencePack', () => {
 
 	test('the cleanup schedule deletes expired rows', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryPresenceStore();
+		const store = createInMemoryPresenceStore({ synthetic: true });
 		let clock = 1000;
 		engine.registerPack(
 			createPresencePack<Ctx>({
+				synthetic: true,
 				heartbeatTtlSec: 10,
 				now: () => clock,
 				store
@@ -140,6 +144,7 @@ describe('createPresencePack', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
 			createPresencePack<Ctx>({
+				synthetic: true,
 				heartbeatTtlSec: 60,
 				scope: (ctx) => ctx.workspaceId ?? null
 			})
@@ -156,19 +161,13 @@ describe('createPresencePack', () => {
 			{ userId: 'bob', workspaceId: 'ws-b' }
 		);
 
-		const aliceView = await engine.subscribe<
-			PresenceRow,
-			{ channel: string }
-		>({
+		const aliceView = await engine.subscribe<PresenceRow, { channel: string }>({
 			collection: 'presence',
 			params: { channel: 'doc-1' },
 			ctx: { userId: 'alice', workspaceId: 'ws-a' },
 			onDiff: () => {}
 		});
-		const bobView = await engine.subscribe<
-			PresenceRow,
-			{ channel: string }
-		>({
+		const bobView = await engine.subscribe<PresenceRow, { channel: string }>({
 			collection: 'presence',
 			params: { channel: 'doc-1' },
 			ctx: { userId: 'bob', workspaceId: 'ws-b' },
@@ -182,10 +181,18 @@ describe('createPresencePack', () => {
 	test('two presence packs with different prefixes coexist on one engine', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createPresencePack<Ctx>({ prefix: 'docs_', heartbeatTtlSec: 60 })
+			createPresencePack<Ctx>({
+				synthetic: true,
+				prefix: 'docs_',
+				heartbeatTtlSec: 60
+			})
 		);
 		engine.registerPack(
-			createPresencePack<Ctx>({ prefix: 'chat_', heartbeatTtlSec: 60 })
+			createPresencePack<Ctx>({
+				synthetic: true,
+				prefix: 'chat_',
+				heartbeatTtlSec: 60
+			})
 		);
 
 		await engine.runMutation(
@@ -199,19 +206,13 @@ describe('createPresencePack', () => {
 			{ userId: 'alice' }
 		);
 
-		const docsView = await engine.subscribe<
-			PresenceRow,
-			{ channel: string }
-		>({
+		const docsView = await engine.subscribe<PresenceRow, { channel: string }>({
 			collection: 'docs_presence',
 			params: { channel: 'doc-1' },
 			ctx: { userId: 'alice' },
 			onDiff: () => {}
 		});
-		const chatView = await engine.subscribe<
-			PresenceRow,
-			{ channel: string }
-		>({
+		const chatView = await engine.subscribe<PresenceRow, { channel: string }>({
 			collection: 'chat_presence',
 			params: { channel: 'room-1' },
 			ctx: { userId: 'alice' },
@@ -234,6 +235,7 @@ describe('createPresencePack', () => {
 		let clock = 1000;
 		engine.registerPack(
 			createPresencePack<Ctx>({
+				synthetic: true,
 				heartbeatTtlSec: 10,
 				now: () => clock
 			})
@@ -260,7 +262,9 @@ describe('createPresencePack', () => {
 
 	test('writes are rejected when getActorId returns nothing', async () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createPresencePack<Ctx>({ heartbeatTtlSec: 60 }));
+		engine.registerPack(
+			createPresencePack<Ctx>({ synthetic: true, heartbeatTtlSec: 60 })
+		);
 
 		const error = await expectRejection(() =>
 			engine.runMutation(
@@ -281,6 +285,7 @@ describe('createPresencePack', () => {
 		let clock = 1000;
 		engine.registerPack(
 			createPresencePack<Ctx>({
+				synthetic: true,
 				heartbeatTtlSec: 10,
 				now: () => clock
 			})
@@ -321,7 +326,9 @@ describe('createPresencePack', () => {
 
 	test('presence:cursor without a prior heartbeat throws', async () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createPresencePack<Ctx>({ heartbeatTtlSec: 60 }));
+		engine.registerPack(
+			createPresencePack<Ctx>({ synthetic: true, heartbeatTtlSec: 60 })
+		);
 
 		const error = await expectRejection(() =>
 			engine.runMutation(
@@ -335,7 +342,7 @@ describe('createPresencePack', () => {
 
 	test('engine.inspect() surfaces the pack and its owned table', () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createPresencePack<Ctx>());
+		engine.registerPack(createPresencePack<Ctx>({ synthetic: true }));
 
 		const inspection = engine.inspect();
 		expect(inspection.packs).toEqual([
@@ -362,6 +369,7 @@ describe('createPresencePack', () => {
 		let clock = 1_000;
 		engine.registerPack(
 			createPresencePack<Ctx, { typing?: boolean }>({
+				synthetic: true,
 				getActorId: (ctx) => ctx.userId,
 				heartbeatTtlSec: 60,
 				now: () => clock,
@@ -404,7 +412,10 @@ describe('createPresencePack', () => {
 	test('presence:typing without a prior heartbeat throws', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createPresencePack<Ctx>({ getActorId: (ctx) => ctx.userId })
+			createPresencePack<Ctx>({
+				synthetic: true,
+				getActorId: (ctx) => ctx.userId
+			})
 		);
 		const error = await expectRejection(() =>
 			engine.runMutation(

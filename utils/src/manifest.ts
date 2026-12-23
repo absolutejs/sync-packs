@@ -10,7 +10,7 @@ export const manifest = defineManifest<Record<never, never>>()({
     accent: "#64748b",
     category: "sync",
     description:
-      "Shared helpers extracted from the official `@absolutejs/sync` packs: `resolveActor` / `defaultGetActorId` (actor identity from ctx), `requireRowOwner` / `requireOwnerOrModerator` (mutation guards), and `createInMemoryStore` (the default keyed row store). Use them to build your own pack without restating the patterns.",
+      "Use postgresScopedStore from the root or drizzleScopedStore from the drizzle entry point for transactional state. Shared helpers extracted from the official `@absolutejs/sync` packs: `resolveActor` / `defaultGetActorId` (actor identity from ctx), `requireRowOwner` / `requireOwnerOrModerator` (mutation guards), and `createInMemoryStore` (the default keyed row store). Use them to build your own pack without restating the patterns.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/utils",
     name: "@absolutejs/sync-pack-utils",
     tagline: "Building blocks for writing your own sync packs.",

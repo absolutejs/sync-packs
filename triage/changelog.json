@@ -5,6 +5,28 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Stop legacy writers and schedules. Review and adopt verified triage state offline. Use createManagedTriage, revision-checked state requests and managed wake invalidation. Old APIs require synthetic mode."
+					},
+					"summary": "Scope triage by tenant and workspace with durable revisions, verified activity and Queue invalidation.",
+					"symbols": [
+						"createTriagePack",
+						"createInMemoryTriageStore",
+						"createPostgresTriageStore",
+						"createManagedTriage",
+						"createTriageWake",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.7.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

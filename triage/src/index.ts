@@ -45,7 +45,7 @@ export type TriageStatus = "active" | "dismissed" | "snoozed";
 
 /** One resource's triage state for one actor. */
 export type TriageRow = {
-  /** `${actorId}:${resourceKind}:${resourceId}` — deterministic, so every
+  /** `JSON.stringify([actorId, resourceKind, resourceId])` — deterministic, so every
    *  mutation is an idempotent upsert needing no extra bookkeeping, and the
    *  owner is recoverable from the key alone. */
   id: string;
@@ -96,9 +96,11 @@ export type TriageStore<Ctx = CollectionContext> = {
   ) => Promise<TriageRow> | TriageRow;
 };
 
-export const createInMemoryTriageStore = <
-  Ctx = CollectionContext,
->(): TriageStore<Ctx> => {
+export const createInMemoryTriageStore = <Ctx = CollectionContext>(options: {
+  synthetic: true;
+}): TriageStore<Ctx> => {
+  if (options?.synthetic !== true)
+    throw Error("Explicit offline fixture required");
   const rows = new Map<string, TriageRow>();
 
   return {
@@ -258,7 +260,7 @@ const rowId = (
   actorId: string,
   resourceKind: string,
   resourceId: string,
-): string => `${actorId}:${resourceKind}:${resourceId}`;
+): string => JSON.stringify([actorId, resourceKind, resourceId]);
 
 /** Row identity for the engine's reader, narrowed rather than cast — a row
  *  without a string id is a bug in the host's store, not a value to guess at. */
@@ -287,8 +289,11 @@ type PatchCommand = TriageRow & {
  * resources. Register it with `engine.registerPack(createTriagePack(...))`.
  */
 export const createTriagePack = <Ctx = CollectionContext>(
-  config: TriagePackConfig<Ctx> = {},
+  config: TriagePackConfig<Ctx> & { synthetic: true },
 ): SyncPack => {
+  if (config?.synthetic !== true)
+    throw Error("Use the managed pack for live work");
+
   const prefix = config.prefix ?? "";
   const table = `${prefix}triage`;
   const now = config.now ?? Date.now;
@@ -296,7 +301,7 @@ export const createTriagePack = <Ctx = CollectionContext>(
   const store = watchSyncStore(
     "store",
     "triage",
-    config.store ?? createInMemoryTriageStore<Ctx>(),
+    config.store ?? createInMemoryTriageStore<Ctx>({ synthetic: true }),
   );
   const maxBulkSize = config.maxBulkSize ?? DEFAULT_MAX_BULK_SIZE;
   const wakeCron =
@@ -586,3 +591,5 @@ export const createTriagePack = <Ctx = CollectionContext>(
 
   return defineSyncPack(pack);
 };
+
+export * from "./managed";

@@ -21,6 +21,7 @@ test.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         ),
       );
       const store = createPostgresTriageStore<{ userId: string }>({
+        synthetic: true,
         db,
         table,
         getActorId: (ctx) => ctx.userId,
@@ -40,7 +41,13 @@ test.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         transaction: (run) => db.transaction(run),
       });
       engine.registerPack(
-        createTriagePack({ store, prefix, mode: "refetch", wakeCron: null }),
+        createTriagePack({
+          synthetic: true,
+          store,
+          prefix,
+          mode: "refetch",
+          wakeCron: null,
+        }),
       );
       const args = { resourceId: "message", resourceKind: "mail" },
         ctx = { userId: "alice" };

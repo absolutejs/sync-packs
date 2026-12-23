@@ -28,6 +28,7 @@ const run = async <Result>(
 
 const packWith = (now?: () => number) =>
   createTriagePack<Ctx>({
+    synthetic: true,
     getActorId: (ctx) => ctx.userId,
     ...(now === undefined ? {} : { now }),
   });
@@ -134,7 +135,7 @@ describe("createTriagePack", () => {
     expect(alice.initial.length).toBe(1);
     expect(alice.initial[0]).toMatchObject({
       actorId: "alice",
-      id: "alice:thread:thread-1",
+      id: JSON.stringify(["alice", "thread", "thread-1"]),
       lastSeenAt: 1_000,
       status: "active",
     });
@@ -145,9 +146,13 @@ describe("createTriagePack", () => {
 
   test("the row id is deterministic, so repeat mutations upsert", async () => {
     const engine = createSyncEngine();
-    const store = createInMemoryTriageStore<Ctx>();
+    const store = createInMemoryTriageStore<Ctx>({ synthetic: true });
     engine.registerPack(
-      createTriagePack<Ctx>({ getActorId: (ctx) => ctx.userId, store }),
+      createTriagePack<Ctx>({
+        synthetic: true,
+        getActorId: (ctx) => ctx.userId,
+        store,
+      }),
     );
 
     await run(engine, "triage:seen", target, { userId: "alice" });
@@ -296,6 +301,7 @@ describe("createTriagePack", () => {
     const engine = createSyncEngine();
     engine.registerPack(
       createTriagePack<Ctx>({
+        synthetic: true,
         getActorId: (ctx) => ctx.userId,
         maxBulkSize: 2,
       }),
@@ -399,7 +405,7 @@ describe("createTriagePack", () => {
 
   test("the default getActorId reads ctx.userId", async () => {
     const engine = createSyncEngine();
-    engine.registerPack(createTriagePack());
+    engine.registerPack(createTriagePack({ synthetic: true }));
 
     const row = await run<TriageRow>(engine, "triage:seen", target, {
       userId: "alice",
@@ -409,8 +415,9 @@ describe("createTriagePack", () => {
 
   test("the wake sweep returns expired snoozes to active", async () => {
     let clock = 1_000;
-    const store = createInMemoryTriageStore<Ctx>();
+    const store = createInMemoryTriageStore<Ctx>({ synthetic: true });
     const pack = createTriagePack<Ctx>({
+      synthetic: true,
       getActorId: (ctx) => ctx.userId,
       now: () => clock,
       store,
@@ -438,13 +445,15 @@ describe("createTriagePack", () => {
   });
 
   test("wakeCron: null skips registering the sweep", () => {
-    const pack = createTriagePack<Ctx>({ wakeCron: null });
+    const pack = createTriagePack<Ctx>({ synthetic: true, wakeCron: null });
     expect(pack.schedules).toBeUndefined();
   });
 
   test("prefix namespaces every registered name", () => {
     const engine = createSyncEngine();
-    engine.registerPack(createTriagePack<Ctx>({ prefix: "team_" }));
+    engine.registerPack(
+      createTriagePack<Ctx>({ synthetic: true, prefix: "team_" }),
+    );
 
     const inspection = engine.inspect();
     expect(inspection.packs[0]?.ownsTables).toEqual(["team_triage"]);
@@ -455,7 +464,7 @@ describe("createTriagePack", () => {
 
   test("engine.inspect() surfaces the pack", () => {
     const engine = createSyncEngine();
-    engine.registerPack(createTriagePack<Ctx>());
+    engine.registerPack(createTriagePack<Ctx>({ synthetic: true }));
     expect(engine.inspect().packs).toEqual([
       {
         name: "@absolutejs/sync-pack-triage",

@@ -23,10 +23,13 @@ type Database = PgAsyncDatabase<any, any>;
 /** Include the exported table in the host's Drizzle migrations. Writes require
  * the transaction supplied by Sync, so failed mutation batches roll back. */
 export const createPostgresTriageStore = <Ctx>(options: {
+  synthetic: true;
   db: Database;
   getActorId: (ctx: Ctx) => string | undefined;
   table?: ReturnType<typeof createTriageTable>;
 }): TriageStore<Ctx> => {
+  if (options?.synthetic !== true)
+    throw Error("Legacy store requires an offline fixture");
   const table = options.table ?? triageTable;
   const transaction = (value: unknown): Database => {
     if (

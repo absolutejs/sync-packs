@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Share transactional PostgreSQL and Drizzle storage, scoped identities and protected resource state."
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.1.8"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Accepts @absolutejs/sync 4, so an app on the current sync installs one copy: the peer range widens to <5 (the pack uses only @absolutejs/sync/engine, which 4.0.0 left unchanged)"
 				}

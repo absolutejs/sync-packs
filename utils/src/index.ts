@@ -182,3 +182,5 @@ export const createInMemoryStore = <
 		}
 	};
 };
+
+export * from "./scoped"

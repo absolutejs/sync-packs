@@ -29,7 +29,7 @@ import { watchSyncStore } from '@absolutejs/sync/health';
 
 /** A single favorited resource for a single actor. */
 export type FavoriteRow = {
-	/** `${actorId}:${resourceKind}:${resourceId}` — deterministic so toggling is idempotent. */
+	/** `JSON.stringify([actorId, resourceKind, resourceId])` — deterministic so toggling is idempotent. */
 	id: string;
 	actorId: string;
 	/** App-level resource type ("doc", "task", "issue", ...). Lets one inbox span multiple kinds. */
@@ -55,7 +55,11 @@ export type FavoritesStore = {
 	getById: (id: string) => FavoriteRow | undefined;
 };
 
-export const createInMemoryFavoritesStore = (): FavoritesStore => {
+export const createInMemoryFavoritesStore = (options: {
+	synthetic: true;
+}): FavoritesStore => {
+	if (options?.synthetic !== true)
+		throw Error('Explicit offline fixture required');
 	const rows = new Map<string, FavoriteRow>();
 	return {
 		getById: (id) => rows.get(id),
@@ -101,7 +105,10 @@ export type JoinResourcesConfig<Ctx, ResourceRow = unknown> = {
 	) => Iterable<ResourceRow> | Promise<Iterable<ResourceRow>>;
 };
 
-export type FavoritesPackConfig<Ctx = CollectionContext, ResourceRow = unknown> = {
+export type FavoritesPackConfig<
+	Ctx = CollectionContext,
+	ResourceRow = unknown
+> = {
 	prefix?: string;
 	getActorId?: (ctx: Ctx) => string | undefined;
 	/** Custom storage adapter. Default per-instance in-memory. */
@@ -131,7 +138,7 @@ const rowId = (
 	actorId: string,
 	resourceKind: string,
 	resourceId: string
-): string => `${actorId}:${resourceKind}:${resourceId}`;
+): string => JSON.stringify([actorId, resourceKind, resourceId]);
 
 /**
  * Build a {@link SyncPack} that exposes a per-actor list of favorited
@@ -142,8 +149,11 @@ export const createFavoritesPack = <
 	Ctx = CollectionContext,
 	ResourceRow = unknown
 >(
-	config: FavoritesPackConfig<Ctx, ResourceRow> = {}
+	config: FavoritesPackConfig<Ctx, ResourceRow> & { synthetic: true }
 ): SyncPack => {
+	if (config?.synthetic !== true)
+		throw Error('Use the managed pack for live work');
+
 	const prefix = config.prefix ?? '';
 	const table = `${prefix}favorites`;
 	const collectionName = table;
@@ -155,25 +165,25 @@ export const createFavoritesPack = <
 	const store = watchSyncStore(
 		'store',
 		'favorites',
-		config.store ?? createInMemoryFavoritesStore()
+		config.store ?? createInMemoryFavoritesStore({ synthetic: true })
 	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
-		((ctx: CollectionContext) =>
-			(ctx as { userId?: string }).userId)) as (
+		((ctx: CollectionContext) => (ctx as { userId?: string }).userId)) as (
 		ctx: CollectionContext
 	) => string | undefined;
 	const joinResources = config.joinResources;
-	const resourceKey = (joinResources?.key ?? ((row: unknown) =>
-		(row as { id: string }).id)) as (resource: unknown) => string;
+	const resourceKey = (joinResources?.key ??
+		((row: unknown) => (row as { id: string }).id)) as (
+		resource: unknown
+	) => string;
 
 	type Params = { resourceKind?: string };
 
 	const pack: SyncPack = {
 		name: '@absolutejs/sync-pack-favorites',
 		ownsTables: [table],
-		readsTables:
-			joinResources === undefined ? [] : [joinResources.table],
+		readsTables: joinResources === undefined ? [] : [joinResources.table],
 		version: '0.2.0',
 
 		schemas: defineSchema({
@@ -184,8 +194,7 @@ export const createFavoritesPack = <
 					resourceKind: field.string,
 					resourceId: field.string,
 					createdAt: field.number,
-					pinnedAt: (value) =>
-						value === null || typeof value === 'number'
+					pinnedAt: (value) => value === null || typeof value === 'number'
 				}
 			}
 		}),
@@ -214,9 +223,7 @@ export const createFavoritesPack = <
 						(row as { actorId?: string }).actorId ??
 						(() => {
 							const id = (row as { id?: string }).id;
-							return id === undefined
-								? undefined
-								: store.getById(id)?.actorId;
+							return id === undefined ? undefined : store.getById(id)?.actorId;
 						})();
 					return ownerId === callerId;
 				}
@@ -240,8 +247,7 @@ export const createFavoritesPack = <
 				},
 				match: (row, params, ctx) => {
 					const callerId = getActorId(ctx);
-					if (callerId === undefined || row.actorId !== callerId)
-						return false;
+					if (callerId === undefined || row.actorId !== callerId) return false;
 					return (
 						params.resourceKind === undefined ||
 						row.resourceKind === params.resourceKind
@@ -338,10 +344,7 @@ export const createFavoritesPack = <
 							resourceId: args.resourceId,
 							resourceKind: args.resourceKind
 						};
-						return (await actions.insert(
-							table,
-							row
-						)) as FavoriteRow;
+						return (await actions.insert(table, row)) as FavoriteRow;
 					}
 					if (existing.pinnedAt !== null) return existing;
 					return (await actions.update(table, {
@@ -425,9 +428,7 @@ export const createFavoritesPack = <
 					hydrate: (params, ctx) => {
 						const callerId = getActorId(ctx);
 						if (callerId === undefined) return [];
-						return (
-							store.reader.all(ctx) as FavoriteRow[]
-						).filter(
+						return (store.reader.all(ctx) as FavoriteRow[]).filter(
 							(row) =>
 								row.actorId === callerId &&
 								(params.resourceKind === undefined ||
@@ -468,3 +469,5 @@ export const createFavoritesPack = <
 
 	return defineSyncPack(pack);
 };
+
+export * from './managed';

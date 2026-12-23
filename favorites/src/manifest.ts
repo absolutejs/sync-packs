@@ -14,7 +14,7 @@ export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
     accent: "#eab308",
     category: "sync",
     description:
-      "Per-actor saved-resources pack for `@absolutejs/sync` — one `engine.registerPack(createFavoritesPack(...))` adds favorite/unfavorite/pin mutations and an owner-scoped live list, with deterministic row ids for idempotent toggling and an optional join collection that pairs each favorite with its host resource row.",
+      "Use createManagedFavorites for live tenant and workspace scoped state. Legacy factories are offline fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/favorites",
     name: "@absolutejs/sync-pack-favorites",
     tagline: "Let members save and pin their favorite things.",
@@ -65,7 +65,7 @@ export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
         code: [
           "// getActorId defaults to (ctx) => ctx.userId; add joinResources for a",
           "// favorites-with-resource live collection.",
-          "engine.registerPack(createFavoritesPack(${settings}));",
+          "engine.registerPack(createFavoritesPack({...${settings},synthetic:true}));",
         ].join("\n"),
         imports: [
           {
@@ -75,7 +75,7 @@ export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register favorites on the sync engine",
+      title: "Offline fixture only. Register favorites on the sync engine",
     },
   ],
 });

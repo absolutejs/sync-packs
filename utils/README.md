@@ -122,3 +122,11 @@ expect(error).toBeInstanceOf(UnauthorizedError);
 
 This package stays 0.x indefinitely while the ecosystem settles. When the
 six official packs are stable, the helpers will follow.
+
+## Shared PostgreSQL state in 0.1.8
+
+Install SCOPED_SCHEMA once. It preserves the existing absolute_sync_alerts table and Notifications key format. Existing inboxes need no rewrite. Use postgresScopedStore(runner) with a transaction callback providing query(sql, parameters) returning rows, or import drizzleScopedStore from @absolutejs/sync-pack-utils/drizzle and pass a PostgreSQL Drizzle database. Use PostgreSQL READ COMMITTED transactions and a separate connection pool for nested permission lookups. Custom ScopedStore implementations must serialize the complete callback per owner, read their own writes, list keys in descending order and roll back on any exception.
+
+Favorites and Triage require authenticated host codecs. Bind seal(binding, plaintext) and open(binding, ciphertext) to the supplied associated data. Protect keys outside the database. Verify the exact offline inventory, including the original columns, in verifyAdoption. Never parse a legacy colon-delimited key to establish ownership. Independently check missing history, collisions and stopped writers before accepting an empty inventory. Adoption accepts up to 5,000 reviewed records per owner. Hold larger inventories for a planned cutover.
+
+After adoption, scoped state keeps encrypted rows and replay receipts. Use at most 500 changes and 256 KiB per request, with 64 KiB per stored plaintext record. One stale or denied change rolls back the entire batch. Keep original receipts and inactive revisions to prevent replay. Scope client-side caches by the verified binding and clear them on account changes.

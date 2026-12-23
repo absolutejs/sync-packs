@@ -17,3 +17,5 @@ Call setChoice(kind, {inApp, email}, expectedRevision) with null for first use. 
 Use verifyAdoption with documented independent evidence for adoptHistory and historical choice imports. Import only original unexpired records. History never schedules email. Quarantine old queues and unknown grants. Withdrawal leaves unexpired history visible. Apply a host retention policy to protected storage while preserving unresolved work and replay records. Legacy factories including persistent packs require synthetic: true for offline tests.
 
 For comment.mention, bind visibleMention to the managed Comments service on every inbox instance. Missing or stale visibility blocks new alerts, history, marking as read and delivery.
+
+Version 0.7.2 re-exports the same PostgreSQL schema and store through Sync Pack Utils. Existing inbox keys and rows stay unchanged.
