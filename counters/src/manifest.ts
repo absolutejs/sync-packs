@@ -6,14 +6,14 @@ import type { CountersPackConfig } from "./index";
 const tool = toolFactory<SyncPack>();
 
 /* Serializable subset of CountersPackConfig: prefix only. `counters` (the
- * compute functions) and getActorId are function-valued → wiring concerns. */
+ * compute functions) and verified scope and row callbacks are function-valued → wiring concerns. */
 export const manifest = defineManifest<CountersPackConfig, SyncPack>()({
   contract: 2,
   identity: {
     accent: "#06b6d4",
     category: "sync",
     description:
-      "Read-set-tracked live counters for `@absolutejs/sync` — one `engine.registerPack(createCountersPack(...))` turns each compute function into a reactive query that re-runs only when the rows it actually read change. No manual invalidation, no polling: subscribe to `counter:<name>` and the number stays current.",
+      "Scoped live counts require verified tenant, workspace, actor and permission revision, explicit visibility, authorization and row filtering with Sync 4.6.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/counters",
     name: "@absolutejs/sync-pack-counters",
     tagline: "Live counts and badges that update themselves.",
@@ -54,9 +54,10 @@ export const manifest = defineManifest<CountersPackConfig, SyncPack>()({
       server: {
         code: [
           "engine.registerPack(createCountersPack({",
+          "    identify: verifyCounterScope,",
+          "    allowRow: mayReadCounterRow,",
           "\tcounters: {",
-          "\t\t// TODO: a counter is a compute over tracked ctx.db reads, e.g.",
-          "\t\t// openTasks: async ({ ctx, db }) => (await db.where('tasks', { status: 'open' })).length",
+          "\t\t// openTasks: { visibility: 'private', authorize: mayCount, compute: countOpenTasks },",
           "\t},",
           "\t...${settings}",
           "}));",

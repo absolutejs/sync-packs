@@ -5,6 +5,30 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Upgrade Sync to 4.6.0. Supply identify, allowRow and explicit per-counter visibility and authorization. Move offline fixtures to synthetic: true and reject fractional or negative results."
+					},
+					"summary": "Bind live counters to verified tenant, workspace, actor and permission revision and scope each tracked read.",
+					"symbols": [
+						"createCountersPack",
+						"CounterRow",
+						"CounterContext",
+						"CounterDefinition",
+						"CounterCompute",
+						"CounterEntry",
+						"CountersPackConfig",
+						"CounterScope"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.3.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Accepts @absolutejs/sync 4, so an app on the current sync installs one copy: the peer range widens to <5 (the pack uses only @absolutejs/sync/engine, which 4.0.0 left unchanged)"
 				}

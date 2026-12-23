@@ -1,156 +1,183 @@
-/**
- * `@absolutejs/sync-pack-counters` — read-set-tracked live counts.
- *
- * Each counter is a `defineReactiveQuery` whose compute function reads
- * through `ctx.db` to derive a numeric value from host tables. The engine
- * re-runs the query (and pushes the new value to subscribers) whenever any
- * table it read changes — no manual invalidation, no operator graph, no
- * polling. Counters are derived views; the pack owns no tables.
- *
- * @example
- * ```ts
- * import { createSyncEngine } from '@absolutejs/sync/engine';
- * import { createCountersPack } from '@absolutejs/sync-pack-counters';
- *
- * const engine = createSyncEngine();
- * engine.registerReader('tasks',         { all: () => db.tasks.list() });
- * engine.registerReader('notifications', { all: () => db.notifications.list() });
- *
- * engine.registerPack(createCountersPack({
- *   counters: {
- *     openTasks: async ({ db }) =>
- *       (await db.all<Task>('tasks')).filter((task) => !task.done).length,
- *     unreadNotifications: async ({ db, ctx }) =>
- *       (await db.all<Notification>('notifications'))
- *         .filter((n) => n.actorId === ctx.userId && n.readAt === null)
- *         .length,
- *   },
- * }));
- *
- * // Subscribe to a single counter — emits one row { id, key, value }.
- * useSyncCollection<CounterRow>({ collection: 'counter:openTasks' });
- * ```
- */
-
 import {
-	defineReactiveQuery,
-	defineSyncPack,
-	type CollectionContext,
-	type ReadHandle,
-	type SyncPack
-} from '@absolutejs/sync/engine';
+  defineReactiveQuery,
+  defineSyncPack,
+  type CollectionContext,
+  type ReadHandle,
+  type SyncPack,
+} from "@absolutejs/sync/engine";
 
-/** One reactive count emission. */
 export type CounterRow = {
-	/** Row key — matches the counter's name. */
-	id: string;
-	key: string;
-	value: number;
-	/** Epoch ms the compute completed. Useful for "as of" labelling. */
-	computedAt: number;
+  id: string;
+  key: string;
+  value: number;
+  computedAt: number;
 };
-
-/** What a counter's `compute` sees. Same shape as a reactive query's run-context. */
+export type CounterScope = Readonly<{
+  tenant: string;
+  workspace: string;
+  actor: string | null;
+  permissionRevision: string;
+}>;
 export type CounterContext<Ctx> = {
-	db: ReadHandle;
-	ctx: Ctx;
+  db: ReadHandle;
+  ctx: Ctx;
+  scope: CounterScope;
 };
-
-/** Function form — convenience when no per-counter authorize override is needed. */
 export type CounterCompute<Ctx> = (
-	context: CounterContext<Ctx>
+  context: CounterContext<Ctx>,
 ) => number | Promise<number>;
-
-/** Full form — `compute` + per-counter `authorize` override. */
 export type CounterDefinition<Ctx = CollectionContext> = {
-	/**
-	 * Compute the counter value. Reads through `db` are tracked — the
-	 * query re-runs whenever any table this compute read changes. Use
-	 * `db.where(...)` when possible for range-level dependencies that
-	 * are cheaper than full-table.
-	 */
-	compute: CounterCompute<Ctx>;
-	/**
-	 * Optional access control. Return false (or throw) to deny the
-	 * subscription. Default: any ctx with a defined `getActorId` value.
-	 * For a "global" counter (e.g. site-wide stats visible to everyone),
-	 * return `() => true`.
-	 */
-	authorize?: (ctx: Ctx) => boolean | Promise<boolean>;
+  visibility: "private" | "public";
+  compute: CounterCompute<Ctx>;
+  authorize: (ctx: Ctx, scope: CounterScope) => boolean | Promise<boolean>;
 };
+export type CounterEntry<Ctx = CollectionContext> = CounterDefinition<Ctx>;
+type FixtureEntry<C> =
+  | CounterCompute<C>
+  | {
+      compute: CounterCompute<C>;
+      authorize?: (ctx: C) => boolean | Promise<boolean>;
+    };
+export type CountersPackConfig<C = CollectionContext> = { prefix?: string } & (
+  | {
+      synthetic?: false;
+      identify: (ctx: C, key: string) => CounterScope | Promise<CounterScope>;
+      allowRow: (
+        scope: CounterScope,
+        table: string,
+        row: unknown,
+        key: string,
+      ) => boolean | Promise<boolean>;
+      counters: Record<string, CounterDefinition<C>>;
+    }
+  | {
+      synthetic: true;
+      getActorId?: (ctx: C) => string | undefined;
+      counters: Record<string, FixtureEntry<C>>;
+    }
+);
 
-/** A counter is either a bare compute function or a full definition object. */
-export type CounterEntry<Ctx = CollectionContext> =
-	| CounterCompute<Ctx>
-	| CounterDefinition<Ctx>;
-
-const asCounterDefinition = <Ctx>(
-	entry: CounterEntry<Ctx>
-): CounterDefinition<Ctx> =>
-	typeof entry === 'function' ? { compute: entry } : entry;
-
-export type CountersPackConfig<Ctx = CollectionContext> = {
-	prefix?: string;
-	/**
-	 * Used by the default `authorize` to gate counter subscriptions to
-	 * authenticated callers. Override `authorize` per-counter for global
-	 * counters. Default `(ctx) => ctx.userId`.
-	 */
-	getActorId?: (ctx: Ctx) => string | undefined;
-	/**
-	 * Counter definitions keyed by name. Each value can be a bare compute
-	 * function (the common case) or a full {@link CounterDefinition} when
-	 * you need to override the default authorize.
-	 */
-	counters: Record<string, CounterEntry<Ctx>>;
-};
-
-const now = () => Date.now();
-
-/**
- * Build a {@link SyncPack} that exposes read-set-tracked counters. Each
- * entry in `config.counters` becomes a separate reactive query named
- * `${prefix}counter:${key}` returning a single {@link CounterRow}.
- */
-export const createCountersPack = <Ctx = CollectionContext>(
-	config: CountersPackConfig<Ctx>
+function scoped(
+  db: ReadHandle,
+  allow: (table: string, row: unknown) => Promise<boolean>,
+): ReadHandle {
+  const all = async <T>(table: string) => {
+    const result: T[] = [];
+    for (const row of await db.all<T>(table)) {
+      if (await allow(table, row)) result.push(structuredClone(row));
+    }
+    return result;
+  };
+  return {
+    all,
+    get: async <T>(table: string, key: string | number | bigint) => {
+      const row = await db.get<T>(table, key);
+      return row !== undefined && (await allow(table, row))
+        ? structuredClone(row)
+        : undefined;
+    },
+    where: async <T>(table: string, predicate: (row: T) => boolean) =>
+      (await all<T>(table)).filter(predicate),
+  };
+}
+const valid = (id: unknown) => typeof id === "string" && id.trim().length > 0;
+const denied = () => new Error("Counter access denied");
+export const createCountersPack = <C = CollectionContext>(
+  config: CountersPackConfig<C>,
 ): SyncPack => {
-	const prefix = config.prefix ?? '';
-	const getActorId = (config.getActorId ??
-		((ctx: CollectionContext) =>
-			(ctx as { userId?: string }).userId)) as (
-		ctx: CollectionContext
-	) => string | undefined;
-
-	const reactiveQueries = Object.entries(config.counters).map(
-		([key, entry]) => {
-			const counter = asCounterDefinition<Ctx>(entry);
-			const collectionName = `${prefix}counter:${key}`;
-			return defineReactiveQuery<CounterRow, void, CollectionContext>({
-				name: collectionName,
-				key: (row) => row.id,
-				run: async ({ db, ctx }) => {
-					const value = await counter.compute({
-						ctx: ctx as Ctx,
-						db
-					});
-					return [{ computedAt: now(), id: key, key, value }];
-				},
-				authorize: (_params, ctx) => {
-					if (counter.authorize !== undefined) {
-						return counter.authorize(ctx as Ctx);
-					}
-					return getActorId(ctx) !== undefined;
-				}
-			});
-		}
-	);
-
-	return defineSyncPack({
-		name: '@absolutejs/sync-pack-counters',
-		ownsTables: [],
-		readsTables: [],
-		version: '0.1.0',
-		reactiveQueries
-	});
+  config = Object.freeze({ ...config });
+  const prefix = config.prefix ?? "";
+  if (
+    config.synthetic !== true &&
+    (typeof config.identify !== "function" ||
+      typeof config.allowRow !== "function")
+  )
+    throw Error("Live counters require identify and allowRow");
+  const reactiveQueries = Object.keys(config.counters).map((key) => {
+    if (!valid(key)) throw Error("Invalid counter key");
+    const live =
+      config.synthetic === true
+        ? undefined
+        : Object.freeze({ ...config.counters[key]! });
+    const entry = config.synthetic === true ? config.counters[key] : undefined;
+    const compute =
+      typeof entry === "function" ? entry : (entry?.compute ?? live?.compute);
+    if (
+      typeof compute !== "function" ||
+      (config.synthetic !== true &&
+        (!live ||
+          !["private", "public"].includes(live.visibility) ||
+          typeof live.authorize !== "function"))
+    )
+      throw Error("Declare counter visibility, authorize and compute");
+    const resolve = async (ctx: C): Promise<CounterScope> => {
+      if (config.synthetic === true) {
+        const actor = config.getActorId
+          ? config.getActorId(ctx)
+          : (ctx as CollectionContext).userId;
+        const allowed =
+          typeof entry === "object" && entry.authorize
+            ? await entry.authorize(ctx)
+            : valid(actor);
+        if (allowed !== true) throw denied();
+        return {
+          tenant: "fixture",
+          workspace: "fixture",
+          actor: typeof actor === "string" ? actor : null,
+          permissionRevision: "fixture",
+        };
+      }
+      const { tenant, workspace, actor, permissionRevision } =
+        await config.identify(ctx, key);
+      const scope = Object.freeze({
+        tenant,
+        workspace,
+        actor,
+        permissionRevision,
+      });
+      if (
+        !valid(tenant) ||
+        !valid(workspace) ||
+        !valid(permissionRevision) ||
+        (!valid(actor) && !(actor === null && live?.visibility === "public")) ||
+        (await live!.authorize(ctx, scope)) !== true
+      )
+        throw denied();
+      return scope;
+    };
+    return defineReactiveQuery<CounterRow, void, CollectionContext>({
+      name: prefix + "counter:" + key,
+      key: (row) => row.id,
+      accessScope: async (_, ctx) => {
+        const scope = await resolve(ctx as C);
+        return {
+          scope: JSON.stringify(scope),
+          permissionRevision: scope.permissionRevision,
+        };
+      },
+      run: async ({ ctx, db, access }) => {
+        if (!access) throw denied();
+        const scope: CounterScope = Object.freeze(JSON.parse(access.scope));
+        const reader =
+          config.synthetic === true
+            ? db
+            : scoped(
+                db,
+                async (table, row) =>
+                  (await config.allowRow(scope, table, row, key)) === true,
+              );
+        const value = await compute({ ctx: ctx as C, db: reader, scope });
+        if (!Number.isSafeInteger(value) || value < 0)
+          throw Error("Invalid counter value");
+        return [{ computedAt: Date.now(), id: key, key, value }];
+      },
+    });
+  });
+  return defineSyncPack({
+    name: "@absolutejs/sync-pack-counters",
+    ownsTables: [],
+    readsTables: [],
+    version: "0.3.0",
+    reactiveQueries,
+  });
 };

@@ -14,7 +14,7 @@ for the API rationale.
 | `digest/` | `@absolutejs/sync-pack-digest` | Managed Queue and Dispatch digests | 0.5.0 |
 | `notifications/` | `@absolutejs/sync-pack-notifications` | Protected actor inbox | 0.7.2 |
 | `favorites/` | `@absolutejs/sync-pack-favorites` | Scoped saved and pinned resources | 0.6.0 |
-| `counters/`  | `@absolutejs/sync-pack-counters`   | Read-set-tracked live counters via `defineReactiveQuery`           | ✅ 0.1.0    |
+| `counters/`  | `@absolutejs/sync-pack-counters`   | Scoped live counters with explicit visibility           | ✅ 0.3.0    |
 | `mentions/` | `@absolutejs/sync-pack-mentions` | Verified mentions with atomic notification intents | 0.5.0 |
 | `triage/` | `@absolutejs/sync-pack-triage` | Revisioned triage and managed wake invalidation | 0.7.0 |
 | `utils/` | `@absolutejs/sync-pack-utils` | Transactional state, identity and storage helpers | 0.1.8 |

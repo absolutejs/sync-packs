@@ -58,6 +58,7 @@ describe('createCountersPack', () => {
 
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					openTasks: async ({ db }) =>
 						(await db.all<Task>('tasks')).filter(
@@ -86,6 +87,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					openTasks: async ({ db }) =>
 						(await db.all<Task>('tasks')).filter(
@@ -134,6 +136,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					myTasks: async ({ db, ctx }) => {
 						const tasks = await db.all<Task & { ownerId: string }>(
@@ -177,6 +180,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					doneTasks: async ({ db }) =>
 						(await db.all<Task>('tasks')).filter(
@@ -201,6 +205,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					openTasks: async ({ db }) =>
 						(await db.all<Task>('tasks')).filter(
@@ -225,6 +230,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					totalTasks: {
 						authorize: () => true,
@@ -248,6 +254,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					a: { authorize: () => true, compute: () => 1 }
 				},
@@ -264,6 +271,7 @@ describe('createCountersPack', () => {
 		const { engine } = makeTasksEngine();
 		engine.registerPack(
 			createCountersPack<Ctx>({
+				synthetic: true,
 				counters: {
 					noOp: { authorize: () => true, compute: () => 0 }
 				}
@@ -274,7 +282,7 @@ describe('createCountersPack', () => {
 				name: '@absolutejs/sync-pack-counters',
 				ownsTables: [],
 				readsTables: [],
-				version: '0.1.0'
+				version: '0.3.0'
 			}
 		]);
 	});
