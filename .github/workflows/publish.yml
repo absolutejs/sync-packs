@@ -37,7 +37,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Select the project runtime
+        id: runtime
+        run: |
+          if [[ -f .bun-version && $(cat .bun-version) == '1.4.5+absolute.2' ]]; then
+            echo "patched=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.runtime.outputs.patched == 'true'
+        uses: absolutejs/scripts/publishing/patched-bun@d44e01d3a37760f46aa54cbb693d427cbd04afa2
+      - if: steps.runtime.outputs.patched != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -66,12 +75,48 @@ jobs:
           done
           if [ -s plan.tsv ]; then echo pending=true >> "$GITHUB_OUTPUT"; else echo pending=false >> "$GITHUB_OUTPUT"; fi
       - if: steps.plan.outputs.pending == 'true'
+        name: Order the plan by dependencies
+        run: |
+          # Build, pack and publish each planned package after the planned packages
+          # it depends on (any dependency field), keeping folder order among
+          # independent ones, and stop on a cycle: otherwise a dependent goes out
+          # first (engagement-adapters published apollo before core) and npm serves
+          # a release whose new dependency isn't there yet. A fifth column lists
+          # the planned packages it needs at runtime (dependencies, peer and
+          # optional), so the publish job can hold it back if one is refused.
+          bun --eval '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const rows = readFileSync("plan.tsv", "utf8").split("\n").filter(Boolean).map((line) => line.split("\t"));
+            const planned = new Map(rows.map((row) => [row[1], row]));
+            const manifest = (row) => JSON.parse(readFileSync(`${row[0]}/package.json`, "utf8"));
+            const among = (row, fields) => {
+              const m = manifest(row);
+              return [...new Set(fields.flatMap((field) => Object.keys(m[field] ?? {})))]
+                .filter((name) => name !== row[1] && planned.has(name));
+            };
+            const runtime = ["dependencies", "peerDependencies", "optionalDependencies"];
+            const order = [];
+            const state = new Map();
+            const visit = (name, path) => {
+              if (state.get(name) === "done") return;
+              if (state.get(name) === "visiting") throw new Error(`dependency cycle among planned packages: ${[...path, name].join(" -> ")}`);
+              state.set(name, "visiting");
+              for (const dependency of among(planned.get(name), [...runtime, "devDependencies"])) visit(dependency, [...path, name]);
+              state.set(name, "done");
+              order.push(planned.get(name));
+            };
+            for (const row of rows) visit(row[1], []);
+            writeFileSync("plan.tsv", order.map((row) => [...row.slice(0, 4), among(row, runtime).join(",")].join("\t")).join("\n") + "\n");
+          '
+          echo "publish order:"
+          cut -f2,3 plan.tsv | tr '\t' '@'
+      - if: steps.plan.outputs.pending == 'true'
         name: Install pending package dependencies
         run: |
           if [ -f package.json ]; then
             bun install --frozen-lockfile
           else
-            while IFS="$(printf '\t')" read -r dir name version tag; do
+            while IFS="$(printf '\t')" read -r dir name version tag needs; do
               (cd "$dir" && bun install --frozen-lockfile)
             done < plan.tsv
           fi
@@ -130,7 +175,7 @@ jobs:
             done < "$RUNNER_TEMP/build-order.txt"
           fi
           : > "$RUNNER_TEMP/out/plan.tsv"
-          while IFS="$(printf '\t')" read -r dir name version tag; do
+          while IFS="$(printf '\t')" read -r dir name version tag needs; do
             echo "::group::$name@$version"
             file="$(printf '%s' "$name" | tr -d @ | tr / -)-$version.tgz"
             (
@@ -147,9 +192,14 @@ jobs:
                 printf '%s\n' "$listing" | grep -qxF "package/${bin#./}" || { echo "::error::$name@$version does not contain its command $bin"; exit 1; }
               done
             )
-            printf '%s\t%s\t%s\t%s\n' "$file" "$name" "$version" "$tag" >> "$RUNNER_TEMP/out/plan.tsv"
+            printf '%s\t%s\t%s\t%s\t%s\n' "$file" "$name" "$version" "$tag" "$needs" >> "$RUNNER_TEMP/out/plan.tsv"
             echo "::endgroup::"
           done < plan.tsv
+      - if: steps.plan.outputs.pending == 'true' && github.repository == 'absolutejs/absolutejs'
+        name: Verify signed framework package when available
+        env:
+          ABSOLUTE_PACKAGE_PUBLIC_KEY: ${{ vars.ABSOLUTE_PACKAGE_PUBLIC_KEY }}
+        run: bash scripts/verifyPackageNote.sh "$RUNNER_TEMP/out"
       - if: steps.plan.outputs.pending == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -178,15 +228,27 @@ jobs:
         working-directory: out
         run: |
           npm --version
-          # One package npm refuses (e.g. no trusted publisher configured for it)
-          # must not keep the others in the plan from publishing; the job still
-          # fails and names every refused package.
+          # The plan is in dependency order (see the build job). One package npm
+          # refuses (e.g. no trusted publisher configured for it) must not keep
+          # unrelated packages from publishing, but anything that needs it at
+          # runtime is held back: it would point at a version npm doesn't have.
+          # The job still fails and names every package not published.
           failed=""
-          while IFS="$(printf '\t')" read -r file name version tag; do
+          refused=","
+          while IFS="$(printf '\t')" read -r file name version tag needs; do
             echo "::group::$name@$version"
-            if ! npm publish --ignore-scripts --access public --tag "$tag" "./$file"; then
+            blocked=""
+            for need in $(printf '%s' "$needs" | tr ',' ' '); do
+              case "$refused" in *",$need,"*) blocked="$need" ;; esac
+            done
+            if [ -n "$blocked" ]; then
+              echo "::error::held back $name@$version: it needs $blocked, which was not published"
+              failed="$failed $name@$version"
+              refused="$refused$name,"
+            elif ! npm publish --ignore-scripts --access public --tag "$tag" "./$file"; then
               echo "::error::npm refused $name@$version"
               failed="$failed $name@$version"
+              refused="$refused$name,"
             fi
             echo "::endgroup::"
           done < plan.tsv
