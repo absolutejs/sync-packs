@@ -45,11 +45,11 @@ const constBuilder = (subject: string) =>
 describe('createDigestPack', () => {
 	test('first fire iterates actors, sends, and writes cursors', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryDigestStore();
+		const store = createInMemoryDigestStore({synthetic:true});
 		const { send, sent } = collectingSend();
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('first'),
 				listActors: () => ['alice', 'bob', 'carol'],
 				now: () => 10_000,
@@ -81,7 +81,7 @@ describe('createDigestPack', () => {
 		let clock = 10_000;
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('weekly'),
 				listActors: () => ['alice', 'bob'],
 				minHoursBetweenDigests: 168,
@@ -105,7 +105,7 @@ describe('createDigestPack', () => {
 		let clock = 10_000;
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('weekly'),
 				listActors: () => ['alice'],
 				minHoursBetweenDigests: 1,
@@ -125,11 +125,11 @@ describe('createDigestPack', () => {
 
 	test('buildDigest returning null is a silent skip — no cursor written', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryDigestStore();
+		const store = createInMemoryDigestStore({synthetic:true});
 		const { send, sent } = collectingSend();
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: async (actorId) =>
 					actorId === 'alice'
 						? null
@@ -156,7 +156,7 @@ describe('createDigestPack', () => {
 		const sent: DigestPayload[] = [];
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => ['alice', 'bob', 'carol'],
 				onActorFailure: ({ actorId, phase }) => {
@@ -185,7 +185,7 @@ describe('createDigestPack', () => {
 		const { send, sent } = collectingSend();
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => ['a', 'b', 'c', 'd', 'e'],
 				maxActorsPerFire: 2,
@@ -202,7 +202,7 @@ describe('createDigestPack', () => {
 		const { send } = collectingSend();
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => ['alice', 'bob'],
 				send
@@ -231,7 +231,7 @@ describe('createDigestPack', () => {
 	test('prefix produces distinct table/collection/schedule names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => [],
 				prefix: 'team_',
@@ -254,7 +254,7 @@ describe('createDigestPack', () => {
 	test('engine.inspect() surfaces the pack with default names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => [],
 				send: async () => {}
@@ -267,7 +267,7 @@ describe('createDigestPack', () => {
 				name: '@absolutejs/sync-pack-digest',
 				ownsTables: ['digest_cursors'],
 				readsTables: [],
-				version: '0.2.0'
+				version: '0.5.0'
 			}
 		]);
 		expect(inspection.readers).toContain('digest_cursors');
@@ -284,12 +284,12 @@ describe('createDigestPack', () => {
 
 	test('dryRun true: builds payloads, calls onActorPreview, skips send and cursor writes', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryDigestStore();
+		const store = createInMemoryDigestStore({synthetic:true});
 		const { send, sent } = collectingSend();
 		const previews: { actorId: string; subject: string }[] = [];
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('preview'),
 				dryRun: true,
 				listActors: () => ['alice', 'bob'],
@@ -319,7 +319,7 @@ describe('createDigestPack', () => {
 		const previews: string[] = [];
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('live'),
 				listActors: () => ['alice'],
 				onActorPreview: ({ actorId }) => previews.push(actorId),
@@ -336,7 +336,7 @@ describe('createDigestPack', () => {
 		const engine = createSyncEngine();
 		const previewed: string[] = [];
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('preview'),
 				dryRun: true,
 				listActors: () => ['a', 'b', 'c', 'd', 'e'],
@@ -354,7 +354,7 @@ describe('createDigestPack', () => {
 		let attempts = 0;
 
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: constBuilder('s'),
 				listActors: () => {
 					attempts++;

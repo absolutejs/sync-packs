@@ -29,7 +29,7 @@ test("persistent inbox scopes async reads and writes to the actor and current re
   const tx = { token: true };
   const engine = createSyncEngine({ transaction: async (run) => run(tx) });
   engine.registerPack(
-    createPersistentNotificationsPack<{ actor: string }, typeof tx>({
+    createPersistentNotificationsPack<{ actor: string }, typeof tx>({ synthetic:true,
       table: "inbox",
       preferencesTable: "preferences",
       kinds: ["mention"],

@@ -36,7 +36,7 @@ describe('createMentionsPack', () => {
 	test('mentions:record writes one row per resolved username and skips self-mentions', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,
 				resolveActorId: (username) =>
@@ -75,10 +75,10 @@ describe('createMentionsPack', () => {
 
 	test('mentions:record is idempotent (re-recording the same row returns the existing row)', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryMentionsStore();
+		const store = createInMemoryMentionsStore({synthetic:true});
 		let clock = 1_000;
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => clock,
 				store
@@ -112,7 +112,7 @@ describe('createMentionsPack', () => {
 		const engine = createSyncEngine();
 		const seen: OnMentionArgs[] = [];
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,
 				onMention: (args) => {
@@ -136,9 +136,9 @@ describe('createMentionsPack', () => {
 
 	test('onMention throwing does not roll back the recorded row', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryMentionsStore();
+		const store = createInMemoryMentionsStore({synthetic:true});
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,
 				onMention: () => {
@@ -160,7 +160,7 @@ describe('createMentionsPack', () => {
 	test('mentions collection is per-actor scoped', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000
 			})
@@ -212,7 +212,7 @@ describe('createMentionsPack', () => {
 		const engine = createSyncEngine();
 		let clock = 1_000;
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => clock
 			})
@@ -257,7 +257,7 @@ describe('createMentionsPack', () => {
 	test('mentions:resolve and mentions:dismiss reject other actors', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000
 			})
@@ -292,7 +292,7 @@ describe('createMentionsPack', () => {
 		}> = [];
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,
 				onMention: ({ mention }) => {
@@ -324,14 +324,14 @@ describe('createMentionsPack', () => {
 
 	test('engine.inspect() surfaces the pack', () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createMentionsPack<Ctx>());
+		engine.registerPack(createMentionsPack<Ctx>({synthetic:true}));
 		const inspection = engine.inspect();
 		expect(inspection.packs).toEqual([
 			{
 				name: '@absolutejs/sync-pack-mentions',
 				ownsTables: ['mentions'],
 				readsTables: [],
-				version: '0.1.0'
+				version: '0.5.0'
 			}
 		]);
 		expect(inspection.mutations).toContain('mentions:record');
@@ -343,7 +343,7 @@ describe('createMentionsPack', () => {
 	test('prefix produces distinct names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createMentionsPack<Ctx>({ prefix: 'wsA_' })
+			createMentionsPack<Ctx>({ synthetic:true, prefix: 'wsA_' })
 		);
 		const inspection = engine.inspect();
 		expect(inspection.packs[0]?.ownsTables).toEqual(['wsA_mentions']);

@@ -1,40 +1,3 @@
-/**
- * `@absolutejs/sync-pack-digest` — scheduled per-actor digest pack for
- * `@absolutejs/sync`.
- *
- * Cron-fires a schedule that iterates the host's actor list, asks the host
- * to build a digest payload for each actor since their last cursor, and
- * dispatches it through a host-provided `send` adapter. Owns one table
- * (`digest_cursors`) with one row per actor; nothing else.
- *
- * Per-actor failures are caught and logged so one bad send doesn't block
- * the rest. The whole-handler retry shim from sync 1.9.0 is wired but off
- * by default (digest fires are usually fine to skip on transient infra
- * failures — the next cron fire catches up).
- *
- * @example
- * ```ts
- * import { createSyncEngine } from '@absolutejs/sync/engine';
- * import { createDigestPack } from '@absolutejs/sync-pack-digest';
- *
- * const engine = createSyncEngine();
- * engine.registerPack(createDigestPack({
- *   cron: '0 8 * * 1', // Mondays 8am
- *   listActors: () => db.users.allActiveIds(),
- *   buildDigest: async (actorId, since) => {
- *     const items = await db.feed.since(actorId, since ?? new Date(0));
- *     if (items.length === 0) return null;
- *     return {
- *       to: await db.users.email(actorId),
- *       subject: `Your weekly digest`,
- *       body: render(items),
- *     };
- *   },
- *   send: async (msg) => await resend.send(msg),
- * }));
- * ```
- */
-
 import {
 	defineCollection,
 	defineSchedule,
@@ -45,13 +8,13 @@ import {
 	type RetryPolicy,
 	type SyncPack,
 	type TableReader,
-	type TableWriter
+	type TableWriter,
 } from '@absolutejs/sync/engine';
 import {
 	recordSyncCall,
 	recordSyncFailure,
 	recordSyncSuccess,
-	watchSyncStore
+	watchSyncStore,
 } from '@absolutejs/sync/health';
 
 /** One row per actor — created on first successful send, updated after each. */
@@ -80,12 +43,15 @@ export type DigestStore = {
 };
 
 /** Default in-memory store. */
-export const createInMemoryDigestStore = (): DigestStore => {
+export const createInMemoryDigestStore = (mode: {
+	synthetic: true;
+}): DigestStore => {
+	if (mode?.synthetic !== true) throw Error('Explicit offline mode required');
 	const rows = new Map<string, DigestCursor>();
 	return {
 		getById: (id) => rows.get(id),
 		reader: {
-			all: () => [...rows.values()]
+			all: () => [...rows.values()],
 		},
 		writer: {
 			delete: (row) => {
@@ -100,8 +66,8 @@ export const createInMemoryDigestStore = (): DigestStore => {
 				const merged = { ...(prior ?? {}), ...data } as DigestCursor;
 				rows.set(data.id, merged);
 				return merged;
-			}
-		}
+			},
+		},
 	};
 };
 
@@ -109,8 +75,9 @@ const DEFAULT_CRON = '0 8 * * 1';
 const DEFAULT_MAX_ACTORS_PER_FIRE = 1000;
 const DEFAULT_MIN_HOURS_BETWEEN_DIGESTS = 168;
 
-/** Factory config. `send`, `buildDigest`, and `listActors` are required. */
+/** Preview needs buildDigest and listActors. Only synthetic fixtures accept a sender. */
 export type DigestPackConfig<Ctx = CollectionContext> = {
+	synthetic?: true;
 	/**
 	 * Prefix applied to the owned table name AND every collection/schedule
 	 * the pack exposes. Default `""`.
@@ -125,7 +92,7 @@ export type DigestPackConfig<Ctx = CollectionContext> = {
 	 * Host-supplied email sender. The pack does NOT own transport (no SMTP
 	 * client, no Resend/SES/Postmark dep). Throws are caught per-actor.
 	 */
-	send: (msg: DigestPayload) => Promise<void>;
+	send?: (msg: DigestPayload) => Promise<void>;
 	/**
 	 * Build the digest payload for one actor. `since` is the actor's last
 	 * successful send timestamp, or `null` if they've never received one.
@@ -140,9 +107,7 @@ export type DigestPackConfig<Ctx = CollectionContext> = {
 	 * own data layer is the source of truth for "who exists" — the pack
 	 * just maintains per-actor cursors.
 	 */
-	listActors: () =>
-		| Iterable<string>
-		| Promise<Iterable<string>>;
+	listActors: () => Iterable<string> | Promise<Iterable<string>>;
 	/**
 	 * Cap on actors processed per fire (back-pressure). The rest wait for
 	 * the next cron fire. Default `1000`.
@@ -210,6 +175,11 @@ const resolveActor = (
 export const createDigestPack = <Ctx = CollectionContext>(
 	config: DigestPackConfig<Ctx>
 ): SyncPack => {
+	config = { ...config };
+	if (config?.dryRun !== true && typeof config.send !== 'function')
+		throw Error('Synthetic delivery requires a fixture sender');
+	if (config?.synthetic !== true && config?.dryRun !== true)
+		throw Error('Use createManagedDigest for delivery');
 	const prefix = config.prefix ?? '';
 	const table = `${prefix}digest_cursors`;
 	const collectionName = table;
@@ -218,8 +188,7 @@ export const createDigestPack = <Ctx = CollectionContext>(
 	const maxActorsPerFire =
 		config.maxActorsPerFire ?? DEFAULT_MAX_ACTORS_PER_FIRE;
 	const minIntervalMs =
-		(config.minHoursBetweenDigests ??
-			DEFAULT_MIN_HOURS_BETWEEN_DIGESTS) *
+		(config.minHoursBetweenDigests ?? DEFAULT_MIN_HOURS_BETWEEN_DIGESTS) *
 		60 *
 		60 *
 		1000;
@@ -227,12 +196,11 @@ export const createDigestPack = <Ctx = CollectionContext>(
 	const store = watchSyncStore(
 		'store',
 		'digest',
-		config.store ?? createInMemoryDigestStore()
+		config.store ?? createInMemoryDigestStore({ synthetic: true })
 	);
 	const now = config.now ?? Date.now;
 	const getActorId = (config.getActorId ??
-		((ctx: CollectionContext) =>
-			(ctx as { userId?: string }).userId)) as (
+		((ctx: CollectionContext) => (ctx as { userId?: string }).userId)) as (
 		ctx: CollectionContext
 	) => string | undefined;
 	const onActorFailure =
@@ -249,7 +217,7 @@ export const createDigestPack = <Ctx = CollectionContext>(
 		name: '@absolutejs/sync-pack-digest',
 		ownsTables: [table],
 		readsTables: [],
-		version: '0.2.0',
+		version: '0.5.0',
 
 		schemas: defineSchema({
 			[table]: {
@@ -257,9 +225,9 @@ export const createDigestPack = <Ctx = CollectionContext>(
 					id: field.string,
 					actorId: field.string,
 					lastSentAt: field.number,
-					lastSubject: field.string
-				}
-			}
+					lastSubject: field.string,
+				},
+			},
 		}),
 
 		readers: { [table]: store.reader },
@@ -296,8 +264,8 @@ export const createDigestPack = <Ctx = CollectionContext>(
 					const id = (row as { id?: string }).id;
 					if (id === undefined) return false;
 					return store.getById(id)?.actorId === callerId;
-				}
-			}
+				},
+			},
 		},
 
 		collections: [
@@ -314,13 +282,11 @@ export const createDigestPack = <Ctx = CollectionContext>(
 				},
 				match: (row, _params, ctx) => {
 					const callerId = resolveActor(getActorId, ctx);
-					return (
-						callerId !== undefined && row.actorId === callerId
-					);
+					return callerId !== undefined && row.actorId === callerId;
 				},
 				authorize: (_params, ctx) =>
-					resolveActor(getActorId, ctx) !== undefined
-			})
+					resolveActor(getActorId, ctx) !== undefined,
+			}),
 		],
 
 		schedules: [
@@ -338,34 +304,26 @@ export const createDigestPack = <Ctx = CollectionContext>(
 						() => config.listActors()
 					);
 					let processed = 0;
-					for (const actorId of actors) {
+					for (const actorId of new Set(actors)) {
 						if (processed >= maxActorsPerFire) break;
 						const cursor = store.getById(actorId);
-						if (
-							cursor !== undefined &&
-							t - cursor.lastSentAt < minIntervalMs
-						) {
+						if (cursor !== undefined && t - cursor.lastSentAt < minIntervalMs) {
 							// Not yet due for this actor.
 							continue;
 						}
+						processed++;
 						let payload: DigestPayload | null;
 						try {
 							const since =
-								cursor === undefined
-									? null
-									: new Date(cursor.lastSentAt);
+								cursor === undefined ? null : new Date(cursor.lastSentAt);
 							payload = await config.buildDigest(actorId, since);
 							recordSyncSuccess('store', 'digest.buildDigest');
 						} catch (error) {
-							recordSyncFailure(
-								'store',
-								'digest.buildDigest',
-								error
-							);
+							recordSyncFailure('store', 'digest.buildDigest', error);
 							onActorFailure({
 								actorId,
 								error,
-								phase: 'buildDigest'
+								phase: 'buildDigest',
 							});
 							continue;
 						}
@@ -376,32 +334,35 @@ export const createDigestPack = <Ctx = CollectionContext>(
 						}
 						// Surface the built payload for both live and dry-run
 						// callers. Lets a host preview / audit / log each digest.
-						config.onActorPreview?.({ actorId, payload });
+						config.onActorPreview?.({
+							actorId,
+							payload: structuredClone(payload),
+						});
 						if (config.dryRun === true) {
 							// dryRun: skip send AND cursor write. Count it as
 							// processed so maxActorsPerFire still caps the loop.
-							processed++;
+
 							continue;
 						}
 						try {
-							await config.send(payload);
+							await config.send!(payload);
 							recordSyncSuccess('send', 'digest.send');
 						} catch (error) {
 							recordSyncFailure('send', 'digest.send', error);
 							onActorFailure({
 								actorId,
 								error,
-								phase: 'send'
+								phase: 'send',
 							});
 							continue;
 						}
-						processed++;
+
 						try {
 							const next: DigestCursor = {
 								id: actorId,
 								actorId,
 								lastSentAt: t,
-								lastSubject: payload.subject
+								lastSubject: payload.subject,
 							};
 							if (cursor === undefined) {
 								await actions.insert(table, next);
@@ -415,14 +376,15 @@ export const createDigestPack = <Ctx = CollectionContext>(
 							onActorFailure({
 								actorId,
 								error,
-								phase: 'cursor'
+								phase: 'cursor',
 							});
 						}
 					}
-				}
-			})
-		]
+				},
+			}),
+		],
 	};
 
 	return defineSyncPack(pack);
 };
+export * from './managed';

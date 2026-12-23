@@ -14,7 +14,7 @@ export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
     accent: "#3b82f6",
     category: "sync",
     description:
-      "@mention parser pack for `@absolutejs/sync` — one `engine.registerPack(createMentionsPack(...))` adds a record mutation that extracts @usernames from a posted body, writes one row per mentioned actor (with a context snippet), and fires an `onMention` hook that composes with the notifications pack. Owner-scoped live reads show each member their mentions.",
+      "Verified source mentions with transactional notification intents. Use createManagedMentions with an actor inbox. Legacy callbacks require synthetic fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/mentions",
     name: "@absolutejs/sync-pack-mentions",
     tagline: "Turn @mentions into rows, alerts, and inbox items.",
@@ -62,12 +62,11 @@ export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
   },
   wiring: [
     {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding. Compose with the notifications pack inside onMention.",
+      description: "Offline fixture only. For production, configure createManagedMentions with verified host bindings.",
       id: "default",
       server: {
         code: [
-          "engine.registerPack(createMentionsPack({",
+          "engine.registerPack(createMentionsPack({ synthetic:true,",
           "\t// TODO: map a matched @username to an actor id (undefined skips it).",
           "\tresolveActorId: (username, ctx) => username,",
           "\t// TODO: alert the mentioned member — e.g. run the notifications",
@@ -84,7 +83,7 @@ export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register @mention tracking on the sync engine",
+      title: "Offline mentions fixture",
     },
   ],
 });

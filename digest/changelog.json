@@ -5,6 +5,26 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Use the managed factory and reviewed offline migration for live delivery. Existing callback and memory APIs require explicit synthetic mode."
+					},
+					"summary": "Use verified actor preferences and protected notification intents for live work.",
+					"symbols": [
+						"createDigestPack",
+						"createInMemoryDigestStore",
+						"DigestPackConfig",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.5.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Each fire records send under sync_pack_delivery and listActors, buildDigest and the cursor store under sync_pack_stores (@absolutejs/sync/health); onActorFailure still hears every failure",
 					"symbols": [

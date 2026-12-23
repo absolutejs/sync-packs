@@ -1,14 +1,3 @@
-/**
- * `@absolutejs/sync-pack-notifications` — per-actor inbox pack.
- *
- * Owns a `notifications` table. Each row is one notification for one actor.
- * The host calls `notifications:notify` to deliver; actors call
- * `notifications:markRead` or `notifications:markAllRead` from the client;
- * actors see only their own rows via the scoped collection.
- *
- * Optional `autoArchiveAfterDays` enables a cleanup schedule that removes
- * rows past their TTL. By default everything stays in the inbox.
- */
 
 import {
 	defineCollection,
@@ -53,7 +42,8 @@ export type NotificationsStore = {
 };
 
 /** Default in-memory store. */
-export const createInMemoryNotificationsStore = (): NotificationsStore => {
+export const createInMemoryNotificationsStore = (mode:{synthetic:true}): NotificationsStore => {
+if(mode?.synthetic!==true)throw Error("Explicit offline mode required")
 	const rows = new Map<string, NotificationRow>();
 	return {
 		expired: (now) =>
@@ -95,6 +85,7 @@ export type NotifyArgs = {
 
 /** Factory config. */
 export type NotificationsPackConfig<Ctx = CollectionContext> = {
+synthetic:true;
 	/**
 	 * Prefix applied to the owned table name AND every collection/mutation
 	 * the pack exposes. Default `""`.
@@ -153,9 +144,10 @@ const resolveActor = (
  * Build a {@link SyncPack} that exposes a per-actor inbox.
  */
 export const createNotificationsPack = <Ctx = CollectionContext>(
-	config: NotificationsPackConfig<Ctx> = {}
+	config: NotificationsPackConfig<Ctx>
 ): SyncPack => {
-	const prefix = config.prefix ?? '';
+	if(config?.synthetic!==true)throw Error("Use managed notifications for live work");
+const prefix = config.prefix ?? '';
 	const table = `${prefix}notifications`;
 	const collectionName = table;
 	const notifyMutationName = `${prefix}notifications:notify`;
@@ -166,7 +158,7 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 	const store = watchSyncStore(
 		'store',
 		'notifications',
-		config.store ?? createInMemoryNotificationsStore()
+		config.store ?? createInMemoryNotificationsStore({synthetic:true})
 	);
 	const now = config.now ?? Date.now;
 	const newId =
@@ -190,7 +182,7 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 		name: '@absolutejs/sync-pack-notifications',
 		ownsTables: [table],
 		readsTables: [],
-		version: '0.2.0',
+		version: '0.7.0',
 
 		schemas: defineSchema({
 			[table]: {
@@ -284,7 +276,7 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 							: undefined;
 					return (store.reader.all(ctx) as NotificationRow[]).filter(
 						(row) =>
-							(isMod || row.actorId === callerId) &&
+							(row.expiresAt===null||row.expiresAt>now()) && (isMod || row.actorId === callerId) &&
 							(kind === undefined || row.kind === kind)
 					);
 				},
@@ -299,7 +291,7 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 							? params.kind
 							: undefined;
 					if (kind !== undefined && row.kind !== kind) return false;
-					return isMod || row.actorId === callerId;
+					return (row.expiresAt===null||row.expiresAt>now()) && (isMod || row.actorId === callerId);
 				},
 				authorize: (_params, ctx) =>
 					getActorId(ctx as CollectionContext) !== undefined ||
@@ -405,3 +397,4 @@ export const createNotificationsPack = <Ctx = CollectionContext>(
 };
 
 export * from "./persistent";
+export * from "./live";

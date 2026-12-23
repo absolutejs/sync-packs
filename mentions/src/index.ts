@@ -1,37 +1,3 @@
-/**
- * `@absolutejs/sync-pack-mentions` — `@username` parser pack for
- * `@absolutejs/sync`. Owns a `mentions` table, exposes a
- * `mentions:record` mutation that parses a body, writes per-actor
- * mention rows, and fires an `onMention` hook the host can use to
- * compose with other packs (notifications, email, Slack, …).
- *
- * Composition model: packs never call each other's mutations directly.
- * Instead, the host wires them. This pack provides the parser + the
- * per-actor collection; the `onMention` hook is the seam — typically
- * `({ mention }, ctx, actions) => engine.runMutation('notifications:notify', …)`.
- * The pack itself only owns the mentions table.
- *
- * @example
- * ```ts
- * import { createSyncEngine } from '@absolutejs/sync/engine';
- * import { createMentionsPack } from '@absolutejs/sync-pack-mentions';
- *
- * const engine = createSyncEngine();
- * engine.registerPack(createMentionsPack({
- *   getActorId: (ctx) => ctx.session.userId,
- *   resolveActorId: async (username) => userIdByUsername(username),
- *   onMention: async ({ mention }, ctx) => {
- *     await engine.runMutation('notifications:notify', {
- *       targetActorId: mention.mentionedActorId,
- *       kind: 'mention',
- *       title: `You were mentioned`,
- *       body: mention.snippet,
- *       href: `/comments/${mention.sourceId}`,
- *     }, ctx);
- *   },
- * }));
- * ```
- */
 
 import {
 	defineCollection,
@@ -79,7 +45,8 @@ export type MentionsStore = {
 	getById: (id: string) => MentionRow | undefined;
 };
 
-export const createInMemoryMentionsStore = (): MentionsStore => {
+export const createInMemoryMentionsStore = (mode:{synthetic:true}): MentionsStore => {
+if(mode?.synthetic!==true)throw Error("Explicit offline mode required")
 	const rows = new Map<string, MentionRow>();
 	return {
 		getById: (id) => rows.get(id),
@@ -116,6 +83,7 @@ export type OnMentionArgs = {
 };
 
 export type MentionsPackConfig<Ctx = CollectionContext> = {
+synthetic:true;
 	prefix?: string;
 	getActorId?: (ctx: Ctx) => string | undefined;
 	/**
@@ -199,9 +167,10 @@ const rowId = (
  * never calls another pack's mutations.
  */
 export const createMentionsPack = <Ctx = CollectionContext>(
-	config: MentionsPackConfig<Ctx> = {}
+	config: MentionsPackConfig<Ctx>
 ): SyncPack => {
-	const prefix = config.prefix ?? '';
+	if(config?.synthetic!==true)throw Error("Use managed notifications for live work");
+const prefix = config.prefix ?? '';
 	const table = `${prefix}mentions`;
 	const collectionName = table;
 	const recordMutationName = `${prefix}mentions:record`;
@@ -211,7 +180,7 @@ export const createMentionsPack = <Ctx = CollectionContext>(
 	const store = watchSyncStore(
 		'store',
 		'mentions',
-		config.store ?? createInMemoryMentionsStore()
+		config.store ?? createInMemoryMentionsStore({synthetic:true})
 	);
 	const now = config.now ?? Date.now;
 	const pattern = config.pattern ?? DEFAULT_MENTION_PATTERN;
@@ -240,7 +209,7 @@ export const createMentionsPack = <Ctx = CollectionContext>(
 		name: '@absolutejs/sync-pack-mentions',
 		ownsTables: [table],
 		readsTables: [],
-		version: '0.1.0',
+		version: '0.5.0',
 
 		schemas: defineSchema({
 			[table]: {
@@ -472,3 +441,4 @@ export const createMentionsPack = <Ctx = CollectionContext>(
 		]
 	});
 };
+export * from "./managed";

@@ -17,7 +17,7 @@ export const manifest = defineManifest<DigestPackConfig, SyncPack>()({
     accent: "#a855f7",
     category: "sync",
     description:
-      "Scheduled per-actor digest pack for `@absolutejs/sync` — one `engine.registerPack(createDigestPack(...))` adds a cron-fired schedule that iterates your actors, builds each one’s digest since their personal cursor, and hands it to your sender (the pack owns cursors and cadence, never transport). Per-actor failures are isolated; `dryRun` previews what would send.",
+      "Agency-authorized Queue schedules for actor digests with protected delivery. Use createManagedDigest with Queue, Agency and verified Dispatch preferences. createDigestPack is for dry runs or synthetic fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/digest",
     name: "@absolutejs/sync-pack-digest",
     tagline: "Send everyone a personal summary email on a schedule.",
@@ -91,8 +91,7 @@ export const manifest = defineManifest<DigestPackConfig, SyncPack>()({
   },
   wiring: [
     {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding (mount the scheduled plugin so cron patterns actually fire). Delivery composes with @absolutejs/dispatch or any sender.",
+      description: "Offline fixture only. For production, configure createManagedDigest with verified host bindings.",
       id: "default",
       server: {
         code: [
@@ -101,9 +100,9 @@ export const manifest = defineManifest<DigestPackConfig, SyncPack>()({
           "\tbuildDigest: async (actorId, since) => null, // null skips silently",
           "\t// TODO: who receives digests (your data layer is the source of truth).",
           "\tlistActors: () => [],",
-          "\t// TODO: deliver it — e.g. dispatcher.email({ to, subject, text }).",
+          "\t// Offline stub only.",
           "\tsend: async (message) => {},",
-          "\t...${settings}",
+          "\t...${settings}, synthetic:true,",
           "}));",
         ].join("\n"),
         imports: [
@@ -114,7 +113,7 @@ export const manifest = defineManifest<DigestPackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register scheduled digests on the sync engine",
+      title: "Offline digest fixture",
     },
   ],
 });

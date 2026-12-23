@@ -5,6 +5,27 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"manual": true,
+						"instruction": "Use the managed factory and reviewed offline migration for live delivery. Existing callback and memory APIs require explicit synthetic mode."
+					},
+					"summary": "Use verified actor preferences and protected notification intents for live work.",
+					"symbols": [
+						"createNotificationsPack",
+						"createPersistentNotificationsPack",
+						"createInMemoryNotificationsStore",
+						"NotificationsPackConfig",
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.7.0"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Peer @absolutejs/sync >=4.4.2 <5, for watchSyncStore and the health recorders",
 					"symbols": [

@@ -52,7 +52,7 @@ describe('createNotificationsPack', () => {
 	test('notify inserts a row and the target actor sees it in their inbox', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -88,7 +88,7 @@ describe('createNotificationsPack', () => {
 	test('markRead is owner-only; non-owner throws', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -120,9 +120,9 @@ describe('createNotificationsPack', () => {
 
 	test('markAllRead bulk-updates the caller’s unread rows only', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryNotificationsStore();
+		const store = createInMemoryNotificationsStore({synthetic:true});
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory(),
@@ -155,7 +155,7 @@ describe('createNotificationsPack', () => {
 	test('moderator can read other actors’ rows; non-moderator cannot', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: (ctx) => ctx.isModerator === true,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()
@@ -178,10 +178,10 @@ describe('createNotificationsPack', () => {
 
 	test('autoArchiveAfterDays stamps expiresAt AND registers a cleanup schedule', async () => {
 		const engine = createSyncEngine();
-		const store = createInMemoryNotificationsStore();
+		const store = createInMemoryNotificationsStore({synthetic:true});
 		let clock = 0;
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				autoArchiveAfterDays: 1,
 				getActorId: (ctx) => ctx.userId,
@@ -213,7 +213,7 @@ describe('createNotificationsPack', () => {
 	test('no autoArchiveAfterDays: rows live forever; no schedule registered', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()
@@ -232,7 +232,7 @@ describe('createNotificationsPack', () => {
 	test('prefix produces distinct names', () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({ prefix: 'system_' })
+			createNotificationsPack<Ctx>({ synthetic:true, prefix: 'system_' })
 		);
 		const inspection = engine.inspect();
 		expect(inspection.packs[0]?.ownsTables).toEqual([
@@ -254,13 +254,13 @@ describe('createNotificationsPack', () => {
 
 	test('engine.inspect() surfaces the pack', () => {
 		const engine = createSyncEngine();
-		engine.registerPack(createNotificationsPack<Ctx>());
+		engine.registerPack(createNotificationsPack<Ctx>({synthetic:true}));
 		expect(engine.inspect().packs).toEqual([
 			{
 				name: '@absolutejs/sync-pack-notifications',
 				ownsTables: ['notifications'],
 				readsTables: [],
-				version: '0.2.0'
+				version: '0.7.0'
 			}
 		]);
 	});
@@ -270,7 +270,7 @@ describe('createNotificationsPack', () => {
 	test('subscribing with { kind } filters the inbox to that kind only', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createNotificationsPack<Ctx>({
+			createNotificationsPack<Ctx>({ synthetic:true,
 				canModerate: trustedCanModerate,
 				getActorId: (ctx) => ctx.userId,
 				newId: newIdFactory()

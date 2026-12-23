@@ -16,7 +16,7 @@ describe('digest health recording', () => {
 	test('sends, digest builds, actor lists and cursor writes are recorded', async () => {
 		const engine = createSyncEngine();
 		engine.registerPack(
-			createDigestPack<Ctx>({
+			createDigestPack<Ctx>({ synthetic:true,
 				buildDigest: async (actorId): Promise<DigestPayload> => ({
 					body: 'digest',
 					subject: 'daily',

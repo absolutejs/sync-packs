@@ -14,7 +14,7 @@ export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
     accent: "#ef4444",
     category: "sync",
     description:
-      "Per-actor inbox pack for `@absolutejs/sync` — one `engine.registerPack(createNotificationsPack(...))` adds a live notification inbox: a notify mutation any server code can call, owner-scoped reads, mark-read (with an optional moderator override), and optional TTL auto-archive on a cleanup schedule.",
+      "Tenant-scoped notification history and protected Dispatch delivery. Use createActorInbox and createManagedNotificationsPack. Legacy factories require synthetic fixtures.",
     docsUrl: "https://github.com/absolutejs/sync-packs/tree/main/notifications",
     name: "@absolutejs/sync-pack-notifications",
     tagline: "Give every member a live in-app notification inbox.",
@@ -74,14 +74,13 @@ export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
   },
   wiring: [
     {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding. Composes with the mentions pack (call notify from onMention) and the digest pack.",
+      description: "Offline fixture only. For production, configure createManagedNotificationsPack with verified host bindings.",
       id: "default",
       server: {
         code: [
           "// getActorId defaults to (ctx) => ctx.userId; add canModerate for",
           "// admin “clear anyone’s inbox” tooling.",
-          "engine.registerPack(createNotificationsPack(${settings}));",
+          "engine.registerPack(createNotificationsPack({...${settings},synthetic:true}));",
         ].join("\n"),
         imports: [
           {
@@ -91,7 +90,7 @@ export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
         ],
         placement: "module-scope",
       },
-      title: "Register the notification inbox on the sync engine",
+      title: "Offline notifications fixture",
     },
   ],
 });

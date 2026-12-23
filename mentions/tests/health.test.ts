@@ -12,7 +12,7 @@ describe('mentions health recording', () => {
 		const engine = createSyncEngine();
 		let calls = 0;
 		engine.registerPack(
-			createMentionsPack<Ctx>({
+			createMentionsPack<Ctx>({ synthetic:true,
 				getActorId: (ctx) => ctx.userId,
 				now: () => 1_000,
 				onMention: () => {

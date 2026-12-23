@@ -1,7 +1,7 @@
 {
   "name": "@absolutejs/sync-pack-notifications",
-  "version": "0.6.0",
-  "description": "Per-actor inbox pack for @absolutejs/sync — notify, mark-read, scoped reads, optional TTL auto-archive",
+  "version": "0.7.0",
+  "description": "Tenant-scoped notification history and protected Dispatch delivery",
   "repository": {
     "type": "git",
     "url": "https://github.com/absolutejs/sync-packs.git",
@@ -29,7 +29,7 @@
   ],
   "scripts": {
     "check:package": "bun run typecheck && bun run test && bun run build && absolute-changelog check",
-    "build": "rm -rf dist && bun build src/index.ts src/manifest.ts --outdir dist --sourcemap --target=bun --external @absolutejs/sync --external '@absolutejs/sync/*' && tsc --project tsconfig.build.json && absolute-manifest emit",
+    "build": "rm -rf dist && bun build src/index.ts src/manifest.ts --external @absolutejs/dispatch --outdir dist --sourcemap --target=bun --external @absolutejs/sync --external '@absolutejs/sync/*' && tsc --project tsconfig.build.json && absolute-manifest emit",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"./**/*.{ts,json,md}\"",
@@ -107,6 +107,7 @@
   },
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",
-    "typebox": "^1.4.8"
+    "typebox": "^1.4.8",
+    "@absolutejs/dispatch": "^0.14.1"
   }
 }

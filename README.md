@@ -10,11 +10,11 @@ for the API rationale.
 | ------------ | ---------------------------------- | ------------------------------------------------------------------ | ---------- |
 | `presence/`  | `@absolutejs/sync-pack-presence`   | Per-channel live presence (heartbeat + scoped reads + TTL cleanup) | ✅ 0.1.1    |
 | `comments/`  | `@absolutejs/sync-pack-comments`   | Threaded comments on host-side resources (ACL injection + CRDT)    | ✅ 0.1.0    |
-| `digest/`    | `@absolutejs/sync-pack-digest`     | Scheduled per-actor digest emails (cursor-managed, transport-agnostic) | ✅ 0.2.0    |
-| `notifications/` | `@absolutejs/sync-pack-notifications` | Per-actor inbox (notify + markRead + auto-archive)             | ✅ 0.1.0    |
+| `digest/` | `@absolutejs/sync-pack-digest` | Managed Queue and Dispatch digests | 0.5.0 |
+| `notifications/` | `@absolutejs/sync-pack-notifications` | Protected actor inbox | 0.7.0 |
 | `favorites/` | `@absolutejs/sync-pack-favorites`  | Per-actor saved resources (toggle + optional join to host resources) | ✅ 0.1.0    |
 | `counters/`  | `@absolutejs/sync-pack-counters`   | Read-set-tracked live counters via `defineReactiveQuery`           | ✅ 0.1.0    |
-| `mentions/`  | `@absolutejs/sync-pack-mentions`   | Parses @mentions, stores per-actor rows, and composes notification hooks | ✅ 0.1.4 |
+| `mentions/` | `@absolutejs/sync-pack-mentions` | Verified mentions with atomic notification intents | 0.5.0 |
 | `triage/`    | `@absolutejs/sync-pack-triage`     | Per-actor unread, snooze, dismiss, and mute state for host resources | ✅ 0.1.0 |
 | `utils/`     | `@absolutejs/sync-pack-utils`      | Shared helpers (`resolveActor`, `requireRowOwner`, etc.) extracted from the official packs | ✅ 0.1.0    |
 

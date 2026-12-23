@@ -50,7 +50,7 @@ export function validateNotificationPreferences(
   return values;
 }
 export function createPersistentNotificationsPack<Ctx, Tx = unknown>(config: {
-  table: string;
+  synthetic:true;table: string;
   preferencesTable: string;
   dependencies?: string[];
   kinds: readonly string[];
@@ -75,7 +75,7 @@ export function createPersistentNotificationsPack<Ctx, Tx = unknown>(config: {
     ) => Awaitable<PreferencesRecord>;
   };
 }): SyncPack {
-  const { table, preferencesTable } = config;
+  if(config?.synthetic!==true)throw Error("Use createManagedNotificationsPack");const { table, preferencesTable } = config;
   // Recorded for `sync_pack_stores` in @absolutejs/sync/health.
   const store = watchSyncStore(
     "store",
@@ -96,7 +96,7 @@ export function createPersistentNotificationsPack<Ctx, Tx = unknown>(config: {
   };
   return defineSyncPack({
     name: "@absolutejs/sync-pack-notifications/persistent",
-    version: "0.5.0",
+    version: "0.7.0",
     ownsTables: [table, preferencesTable],
     readsTables: config.dependencies ?? [],
     writers: {
@@ -179,4 +179,23 @@ export function createPersistentNotificationsPack<Ctx, Tx = unknown>(config: {
       }),
     ],
   });
+}
+
+/** Scope is resolved from trusted context on every access. Invalidate after host transactions. */
+export function createManagedNotificationsPack<Ctx>(options:{
+ table:string
+ resolve:(ctx:Ctx)=>Promise<import("./live").ActorInbox|undefined>
+}):SyncPack{
+ const {table,resolve}=options
+ if(!table.trim()||typeof resolve!=="function")throw Error("Invalid inbox")
+ const current=async(ctx:Ctx)=>{const inbox=await resolve(ctx);if(!inbox)throw new UnauthorizedError(table);return inbox}
+ return defineSyncPack({
+ name:"@absolutejs/sync-pack-notifications/managed",version:"0.7.0",
+ ownsTables:[table],readsTables:[],
+ collections:[defineCollection<{id:string},unknown,Ctx>({
+ name:table,tables:[table],key:r=>r.id,authorize:async(_p,ctx)=>!!await resolve(ctx),
+ hydrate:async(_p,ctx)=>(await (await current(ctx)).history()).rows
+ })],
+ mutations:[defineMutation<{id:string},Ctx,unknown>({name:table+":markRead",authorize:async(_a,ctx)=>!!await resolve(ctx),handler:async({id},ctx)=> (await current(ctx)).markRead(id)})]
+ })
 }
