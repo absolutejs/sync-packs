@@ -29,3 +29,7 @@ Keep request stable for exact retries. Use the current revision for edit, delete
 Bind visibleMention on every createActorInbox instance to comments.visibleMention. Use Notifications 0.7.1 or later and the explicit comment.mention choice for each recipient. The inbox verifier must validate the exact source and approval. If email is configured, supply the approved recipient and sender with purpose comment.mention, subject "New mention" and text "You were mentioned in a comment." Content is fixed by the pack.
 
 Run comments.drain(ctx, resourceId) under a verified worker identity. Scan changed resources and revisit pending resources after restart. Each call processes up to 50 current intents. Alerts expire after 24 hours. Use the managed Notifications worker to deliver pending mail and reconcile started entries. Acknowledge the Dispatch receipt separately from device delivery. Invalidate active inbox views when source visibility changes. Keep protected unresolved evidence until reviewed closure.
+
+### Sync 4.9
+
+Managed comments keep their existing revision and authorization checks. The legacy bodyCrdt option requires both an explicit synthetic Comments fixture and a syntheticCollaboration engine in Sync 4.9. Keep that wiring out of deployed services. Use createManagedComments for live comment editing.

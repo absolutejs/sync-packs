@@ -319,7 +319,7 @@ describe('createCommentsPack', () => {
 	});
 
 	test('bodyCrdt wires the body field through registerCrdt', () => {
-		const engine = createSyncEngine();
+		const engine = createSyncEngine({ syntheticCollaboration: true });
 		const stubCrdt = {
 			empty: () => '',
 			merge: (a: unknown) => a,

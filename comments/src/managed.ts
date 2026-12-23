@@ -17,6 +17,7 @@ import {
 import type {
   ActorInbox,
   InboxStore,
+  InboxOwner,
   InboxOptions,
   AlertIntent,
 } from "@absolutejs/sync-pack-notifications";
@@ -420,7 +421,7 @@ export function createManagedComments<C>(options: ManagedCommentsOptions<C>) {
   }
   const source = (resource: string, id: string) =>
     JSON.stringify([resource, id]);
-  const visibleMention: NonNullable<InboxOptions["visibleMention"]> = async (
+  const visibleMention: (scope: InboxOwner, mention: NonNullable<AlertIntent["mention"]>) => Promise<boolean> = async (
     { tenant, actor },
     m,
   ) => {

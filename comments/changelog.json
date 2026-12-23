@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Verify managed editing against Sync 4.9, keep the visibleMention scope typed through Notifications InboxOwner and isolate the synthetic bodyCrdt fixture.",
+					"symbols": [
+						"createManagedComments"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.9.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"manual": true,
