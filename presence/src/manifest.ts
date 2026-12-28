@@ -5,9 +5,8 @@ import type { PresencePackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of PresencePackConfig: prefix + the TTL/cron knobs.
- * getActorId / scope / canAccessChannel / store / now are function-or-
- * instance-valued → wiring concerns (getActorId defaults to ctx.userId). */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -19,39 +18,12 @@ export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-presence",
     tagline: "Show who’s online and typing, live, in any room.",
   },
-  settings: Type.Object({
-    cleanupCron: Type.Optional(
-      Type.String({
-        description:
-          "How often stale presence rows are swept (cron syntax; a leading 6th field is seconds). Default every 15 seconds.",
-        examples: ["*/15 * * * * *"],
-        title: "Cleanup schedule",
-      }),
-    ),
-    heartbeatTtlSec: Type.Optional(
-      Type.Number({
-        description:
-          "Seconds someone stays “online” after their last heartbeat. Default 30.",
-        minimum: 1,
-        title: "Online timeout",
-      }),
-    ),
-    prefix: Type.Optional(
-      Type.String({
-        description:
-          "Name prefix for the pack’s table, collection, and mutations — set one when running several presence packs on the same engine.",
-        title: "Name prefix",
-      }),
-    ),
-    typingTtlSec: Type.Optional(
-      Type.Number({
-        description:
-          "Seconds a typing indicator stays active after the last keystroke ping. Default 5.",
-        minimum: 1,
-        title: "Typing timeout",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createManagedPresence. The app supplies the signed-in person's session and connection, and which channels they may join.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -80,26 +52,5 @@ export const manifest = defineManifest<PresencePackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding. Clients join rooms with createPresence from @absolutejs/sync/client.",
-      id: "default",
-      server: {
-        code: [
-          "// getActorId defaults to (ctx) => ctx.userId; override it (and add",
-          "// scope / canAccessChannel) when your socket context differs.",
-          "engine.registerPack(createPresencePack({...${settings},synthetic:true}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-presence",
-            names: ["createPresencePack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Offline fixture only. Register live presence on the sync engine",
-    },
-  ],
+  wiring: [],
 });

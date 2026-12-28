@@ -15,4 +15,9 @@ describe("manifest schemas are typebox 1.x", () => {
       }).toEqual({ name, typebox1: true });
     }
   });
+
+  test("no setup is generated: a live one needs the app's own checks", () => {
+    expect(manifest.integration?.mode).toBe("code-first");
+    expect(manifest.wiring).toEqual([]);
+  });
 });

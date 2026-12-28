@@ -5,9 +5,8 @@ import type { FavoritesPackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of FavoritesPackConfig: prefix only. getActorId /
- * store / now / joinResources are function-or-instance-valued → wiring
- * concerns. */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -19,15 +18,12 @@ export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-favorites",
     tagline: "Let members save and pin their favorite things.",
   },
-  settings: Type.Object({
-    prefix: Type.Optional(
-      Type.String({
-        description:
-          "Name prefix for the pack’s table, collection, and mutations.",
-        title: "Name prefix",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createManagedFavorites. The app supplies the store, the signed-in person, what they may read and write, and how state is protected.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -56,26 +52,5 @@ export const manifest = defineManifest<FavoritesPackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding.",
-      id: "default",
-      server: {
-        code: [
-          "// getActorId defaults to (ctx) => ctx.userId; add joinResources for a",
-          "// favorites-with-resource live collection.",
-          "engine.registerPack(createFavoritesPack({...${settings},synthetic:true}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-favorites",
-            names: ["createFavoritesPack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Offline fixture only. Register favorites on the sync engine",
-    },
-  ],
+  wiring: [],
 });

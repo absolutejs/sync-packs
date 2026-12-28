@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.9.2"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Verify managed editing against Sync 4.9, keep the visibleMention scope typed through Notifications InboxOwner and isolate the synthetic bodyCrdt fixture.",
 					"symbols": [
@@ -20,8 +33,8 @@
 				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Stop old writers. Review and adopt threads into protected storage, then register createManagedComments().pack. Restrict legacy factories to explicit synthetic fixtures."
+						"instruction": "Stop old writers. Review and adopt threads into protected storage, then register createManagedComments().pack. Restrict legacy factories to explicit synthetic fixtures.",
+						"manual": true
 					},
 					"summary": "Require scoped revision checks, durable mention intents and protected comment threads with optional sequence editing, search and author joins.",
 					"symbols": [

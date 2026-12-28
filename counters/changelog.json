@@ -5,10 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Upgrade Sync to 4.6.0. Supply identify, allowRow and explicit per-counter visibility and authorization. Move offline fixtures to synthetic: true and reject fractional or negative results."
+						"instruction": "Upgrade Sync to 4.6.0. Supply identify, allowRow and explicit per-counter visibility and authorization. Move offline fixtures to synthetic: true and reject fractional or negative results.",
+						"manual": true
 					},
 					"summary": "Bind live counters to verified tenant, workspace, actor and permission revision and scope each tracked read.",
 					"symbols": [

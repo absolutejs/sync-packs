@@ -5,10 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.7.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Stop legacy writers and schedules. Review and adopt verified triage state offline. Use createManagedTriage, revision-checked state requests and managed wake invalidation. Old APIs require synthetic mode."
+						"instruction": "Stop legacy writers and schedules. Review and adopt verified triage state offline. Use createManagedTriage, revision-checked state requests and managed wake invalidation. Old APIs require synthetic mode.",
+						"manual": true
 					},
 					"summary": "Scope triage by tenant and workspace with durable revisions, verified activity and Queue invalidation.",
 					"symbols": [

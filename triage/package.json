@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-triage",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Per-actor triage pack for @absolutejs/sync — unread/seen, snooze that resurfaces on new activity, dismiss that sticks, and mute, over any host resource",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-digest",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Agency-authorized Queue schedules for actor digests with protected delivery",
   "repository": {
     "type": "git",
