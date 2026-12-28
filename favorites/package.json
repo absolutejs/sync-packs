@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-favorites",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Per-actor saved-resources pack for @absolutejs/sync — favorite/unfavorite/pin/list with optional join to host resources",
   "repository": {
     "type": "git",

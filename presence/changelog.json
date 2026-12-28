@@ -5,10 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.8.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Discard old ephemeral rows and offline commands, and issue fresh sessions. Use createManagedPresence with live permission, expiry, binding and sequence. Old factories require synthetic mode."
+						"instruction": "Discard old ephemeral rows and offline commands, and issue fresh sessions. Use createManagedPresence with live permission, expiry, binding and sequence. Old factories require synthetic mode.",
+						"manual": true
 					},
 					"summary": "Scope presence to verified tenant, workspace, actor and connection with bounded leave fences.",
 					"symbols": [

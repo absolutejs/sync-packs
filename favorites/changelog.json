@@ -5,10 +5,23 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.6.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Stop old writers. Require reviewed adoption using verified resource fields, and migrate toggles to explicit saved and pinned state with current binding and revision. Legacy factories require synthetic mode."
+						"instruction": "Stop old writers. Require reviewed adoption using verified resource fields, and migrate toggles to explicit saved and pinned state with current binding and revision. Legacy factories require synthetic mode.",
+						"manual": true
 					},
 					"summary": "Protect scoped favorites and exact joins with transactional request receipts.",
 					"symbols": [

@@ -5,8 +5,8 @@ import type { CountersPackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of CountersPackConfig: prefix only. `counters` (the
- * compute functions) and verified scope and row callbacks are function-valued → wiring concerns. */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<CountersPackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -18,14 +18,12 @@ export const manifest = defineManifest<CountersPackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-counters",
     tagline: "Live counts and badges that update themselves.",
   },
-  settings: Type.Object({
-    prefix: Type.Optional(
-      Type.String({
-        description: "Name prefix for the pack’s counter queries.",
-        title: "Name prefix",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createCountersPack. The app supplies who is signed in, which rows they may see, and how each number is counted.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -46,31 +44,5 @@ export const manifest = defineManifest<CountersPackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding. Each counter becomes the reactive query counter:<name>.",
-      id: "default",
-      server: {
-        code: [
-          "engine.registerPack(createCountersPack({",
-          "    identify: verifyCounterScope,",
-          "    allowRow: mayReadCounterRow,",
-          "\tcounters: {",
-          "\t\t// openTasks: { visibility: 'private', authorize: mayCount, compute: countOpenTasks },",
-          "\t},",
-          "\t...${settings}",
-          "}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-counters",
-            names: ["createCountersPack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Register live counters on the sync engine",
-    },
-  ],
+  wiring: [],
 });

@@ -5,9 +5,8 @@ import type { TriagePackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of TriagePackConfig: prefix, maxBulkSize, wakeCron.
- * getActorId / store / now are function-or-instance-valued → wiring
- * concerns. */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -19,34 +18,12 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-triage",
     tagline: "Give every queue an inbox people can actually clear.",
   },
-  settings: Type.Object({
-    mode: Type.Optional(
-      Type.Union([Type.Literal("incremental"), Type.Literal("refetch")], {
-        description: "Use refetch for database revision notifications.",
-      }),
-    ),
-    maxBulkSize: Type.Optional(
-      Type.Number({
-        description:
-          "Largest number of resources one bulk call may change at once.",
-        title: "Bulk limit",
-      }),
-    ),
-    prefix: Type.Optional(
-      Type.String({
-        description:
-          "Name prefix for the pack’s table, collection, and mutations.",
-        title: "Name prefix",
-      }),
-    ),
-    wakeCron: Type.Optional(
-      Type.String({
-        description:
-          "Cron pattern for the sweep that returns expired snoozes to the active list.",
-        title: "Snooze sweep schedule",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createManagedTriage. The app supplies the store, the signed-in person, what they may read and write, and how state is protected.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -72,26 +49,5 @@ export const manifest = defineManifest<TriagePackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description:
-        "Rides @absolutejs/sync’s engine recipe: `engine` is its module-scope binding.",
-      id: "default",
-      server: {
-        code: [
-          "// getActorId defaults to reading ctx.userId. Pass a store to back",
-          "// triage with your own database instead of the in-memory default.",
-          "engine.registerPack(createTriagePack({...${settings},synthetic:true}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-triage",
-            names: ["createTriagePack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Offline fixture only. Register triage on the sync engine",
-    },
-  ],
+  wiring: [],
 });

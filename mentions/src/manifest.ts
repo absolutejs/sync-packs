@@ -5,9 +5,8 @@ import type { MentionsPackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of MentionsPackConfig: prefix + snippetRadius.
- * pattern is a RegExp; getActorId / resolveActorId / onMention / store /
- * now are function-or-instance-valued → wiring concerns. */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -19,23 +18,12 @@ export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-mentions",
     tagline: "Turn @mentions into rows, alerts, and inbox items.",
   },
-  settings: Type.Object({
-    prefix: Type.Optional(
-      Type.String({
-        description:
-          "Name prefix for the pack’s table, collection, and mutations.",
-        title: "Name prefix",
-      }),
-    ),
-    snippetRadius: Type.Optional(
-      Type.Integer({
-        description:
-          "How many characters of surrounding text are kept with each mention. Default 30 each side.",
-        minimum: 0,
-        title: "Context snippet size",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createManagedMentions. The app supplies the store, the author and source checks, and whom a name refers to.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -60,30 +48,5 @@ export const manifest = defineManifest<MentionsPackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description: "Offline fixture only. For production, configure createManagedMentions with verified host bindings.",
-      id: "default",
-      server: {
-        code: [
-          "engine.registerPack(createMentionsPack({ synthetic:true,",
-          "\t// TODO: map a matched @username to an actor id (undefined skips it).",
-          "\tresolveActorId: (username, ctx) => username,",
-          "\t// TODO: alert the mentioned member — e.g. run the notifications",
-          "\t// pack's notify mutation from your app code.",
-          "\tonMention: async (args, ctx, actions) => {},",
-          "\t...${settings}",
-          "}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-mentions",
-            names: ["createMentionsPack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Offline mentions fixture",
-    },
-  ],
+  wiring: [],
 });

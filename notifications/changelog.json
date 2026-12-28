@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The manifest no longer generates a setup meant for offline tests. It says the package is set up in code and what the app supplies.",
+					"symbols": [
+						"manifest"
+					]
+				}
+			],
+			"date": "2026-12-28",
+			"version": "0.7.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Share the existing PostgreSQL transaction store with scoped Sync packs while preserving inbox bindings."
 				}
@@ -31,8 +44,8 @@
 				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Use the managed factory and reviewed offline migration for live delivery. Existing callback and memory APIs require explicit synthetic mode."
+						"instruction": "Use the managed factory and reviewed offline migration for live delivery. Existing callback and memory APIs require explicit synthetic mode.",
+						"manual": true
 					},
 					"summary": "Use verified actor preferences and protected notification intents for live work.",
 					"symbols": [

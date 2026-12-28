@@ -5,9 +5,8 @@ import type { NotificationsPackConfig } from "./index";
 
 const tool = toolFactory<SyncPack>();
 
-/* Serializable subset of NotificationsPackConfig: prefix + auto-archive
- * knobs. getActorId / canModerate / store / now / newId are function-or-
- * instance-valued → wiring concerns. */
+/* Everything the live setup needs is a function or an instance of the app's
+ * own, so there is no setup to generate and nothing to set in a form. */
 export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
   contract: 2,
   identity: {
@@ -19,31 +18,12 @@ export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
     name: "@absolutejs/sync-pack-notifications",
     tagline: "Give every member a live in-app notification inbox.",
   },
-  settings: Type.Object({
-    autoArchiveAfterDays: Type.Optional(
-      Type.Number({
-        description:
-          "Automatically delete notifications this many days after they’re created. Leave unset to keep them forever.",
-        minimum: 0,
-        title: "Auto-archive after (days)",
-      }),
-    ),
-    autoArchiveCron: Type.Optional(
-      Type.String({
-        description:
-          "How often expired notifications are cleaned up (cron syntax). Only used when auto-archive is on. Default hourly.",
-        examples: ["0 * * * *"],
-        title: "Cleanup schedule",
-      }),
-    ),
-    prefix: Type.Optional(
-      Type.String({
-        description:
-          "Name prefix for the pack’s table, collection, and mutations.",
-        title: "Name prefix",
-      }),
-    ),
-  }),
+  integration: {
+    description:
+      "Set up in code with createManagedNotificationsPack. The app supplies the store, the signed-in person, what they may see, and how delivery is approved.",
+    mode: "code-first",
+  },
+  settings: Type.Object({}),
   tools: {
     pack_surface: tool.runtime({
       annotations: { readOnlyHint: true },
@@ -72,25 +52,5 @@ export const manifest = defineManifest<NotificationsPackConfig, SyncPack>()({
       input: Type.Object({}),
     }),
   },
-  wiring: [
-    {
-      description: "Offline fixture only. For production, configure createManagedNotificationsPack with verified host bindings.",
-      id: "default",
-      server: {
-        code: [
-          "// getActorId defaults to (ctx) => ctx.userId; add canModerate for",
-          "// admin “clear anyone’s inbox” tooling.",
-          "engine.registerPack(createNotificationsPack({...${settings},synthetic:true}));",
-        ].join("\n"),
-        imports: [
-          {
-            from: "@absolutejs/sync-pack-notifications",
-            names: ["createNotificationsPack"],
-          },
-        ],
-        placement: "module-scope",
-      },
-      title: "Offline notifications fixture",
-    },
-  ],
+  wiring: [],
 });
