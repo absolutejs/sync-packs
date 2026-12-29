@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-chat",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Account-scoped live chat history collections and transactional incremental ingestion.",
   "repository": {
@@ -22,7 +22,8 @@
       "import": "./manifest.mjs",
       "default": "./manifest.mjs"
     },
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -32,7 +33,8 @@
     "src",
     "manifest.json",
     "manifest.mjs",
-    "manifest.d.mts"
+    "manifest.d.mts",
+    "diagnostics.mjs"
   ],
   "peerDependencies": {
     "@absolutejs/chat": "^0.1.0",
@@ -80,7 +82,9 @@
         }
       }
     },
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   },
   "dependencies": {
     "@absolutejs/queue": "^0.16.2"

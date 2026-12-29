@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-presence",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Per-channel live presence pack for @absolutejs/sync — heartbeat-driven, scoped, TTL-cleaned, with cursor + typing state patches",
   "repository": {
     "type": "git",
@@ -58,13 +58,15 @@
       "import": "./dist/manifest.js",
       "default": "./dist/manifest.js"
     },
-    "./manifest.json": "./dist/manifest.json"
+    "./manifest.json": "./dist/manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "diagnostics.mjs"
   ],
   "absolutejs": {
     "manifestContract": 2,
@@ -92,7 +94,9 @@
           ]
         }
       }
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   },
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",

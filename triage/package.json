@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-triage",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Per-actor triage pack for @absolutejs/sync — unread/seen, snooze that resurfaces on new activity, dismiss that sticks, and mute, over any host resource",
   "repository": {
     "type": "git",
@@ -66,13 +66,15 @@
     "./postgres": {
       "types": "./dist/postgres.d.ts",
       "import": "./dist/postgres.js"
-    }
+    },
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "diagnostics.mjs"
   ],
   "absolutejs": {
     "manifestContract": 2,
@@ -103,7 +105,9 @@
           ]
         }
       }
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   },
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",

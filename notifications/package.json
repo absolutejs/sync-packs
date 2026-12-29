@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/sync-pack-notifications",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Tenant-scoped notification history and protected Dispatch delivery",
   "repository": {
     "type": "git",
@@ -57,13 +57,15 @@
       "import": "./dist/manifest.js",
       "default": "./dist/manifest.js"
     },
-    "./manifest.json": "./dist/manifest.json"
+    "./manifest.json": "./dist/manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "diagnostics.mjs"
   ],
   "absolutejs": {
     "manifestContract": 2,
@@ -103,7 +105,9 @@
           ]
         }
       }
-    }
+    },
+    "doctorContract": 1,
+    "doctorHostChecks": true
   },
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",

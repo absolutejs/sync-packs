@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Ship offline sync-pack-utils diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.1.9"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Share transactional PostgreSQL and Drizzle storage, scoped identities and protected resource state."
 				}
 			],

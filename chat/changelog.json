@@ -5,10 +5,20 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Ship offline sync-pack-chat diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
-						"manual": true,
-						"instruction": "Stop old jobs. Review the account binding, rebuild into fresh storage and register createManagedChatPack. Legacy APIs require explicit synthetic fixtures."
+						"instruction": "Stop old jobs. Review the account binding, rebuild into fresh storage and register createManagedChatPack. Legacy APIs require explicit synthetic fixtures.",
+						"manual": true
 					},
 					"summary": "Require scoped Chat history with independent commit revisions, reviewed recovery, room permissions and managed schedules.",
 					"symbols": [
