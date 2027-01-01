@@ -69,25 +69,26 @@ test("a failed page rolls back its rows; stale workers and other accounts are is
 
 test("snapshot recovery commits once and feeds only persisted changes to subscribers", async () => {
   const { createSyncEngine } = await import("@absolutejs/sync/engine");
-  const { sqliteChangelogSchema, parseOutboxRow } = await import(
-    "@absolutejs/sync/sqlite"
-  );
+  const { parseOutboxRow } = await import("@absolutejs/sync/sqlite");
   const { refreshChatHistory } = await import("../src");
   const db = new Database(":memory:");
   try {
     const store = createSQLiteChatHistoryStore(db, { synthetic: true });
-    db.exec(
-      sqliteChangelogSchema({
-        tables: {
-          chat_messages: [
-            "provider",
-            "connection_id",
-            "message_id",
-            "conversation_id",
-          ],
-        },
-      }),
-    );
+    // Keep the outbox local to this synthetic insert test. Sync 4.11
+    // removed the legacy trigger generator from its SQLite exports.
+    db.exec(`
+      CREATE TEMP TABLE absolute_sync_changelog (
+        seq INTEGER PRIMARY KEY, tbl TEXT, op TEXT, payload TEXT
+      );
+      CREATE TEMP TRIGGER chat_insert AFTER INSERT ON chat_messages
+      BEGIN
+        INSERT INTO absolute_sync_changelog (tbl, op, payload)
+        VALUES ('chat_messages', 'insert', json_object(
+          'provider', NEW.provider, 'connection_id', NEW.connection_id,
+          'message_id', NEW.message_id, 'conversation_id', NEW.conversation_id
+        ));
+      END;
+    `);
     const account = { provider: "matrix", connectionId: "owned" };
     const adapter = {
       account,
